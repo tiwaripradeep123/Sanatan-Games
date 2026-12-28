@@ -9,3 +9,7 @@
 ## v0.2.0
 
 Local Node.js 22.16.0: 4/4 automated tests passed, including the existing 300-player SSE simulation, host participation, private guess selection/change/clear, automatic correct marking, incorrect guess removal, pre-reveal claim rejection, pause/resume and stale-guess rejection. JavaScript syntax checked. Production browser/device rehearsal remains necessary.
+
+## v0.3.0
+
+Local tests cover organizer authentication, logout, role restrictions, singleton automatic room enforcement, manual coexistence, guest joining, timed draws/reveals, pause/resume, guess resolution, restart recovery and automatic finish. Existing regression and 300-player tests retained. Public browser and venue rehearsal remain required.
