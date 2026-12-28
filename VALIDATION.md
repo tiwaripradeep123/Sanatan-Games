@@ -13,3 +13,7 @@ Local Node.js 22.16.0: 4/4 automated tests passed, including the existing 300-pl
 ## v0.3.0
 
 Local tests cover organizer authentication, logout, role restrictions, singleton automatic room enforcement, manual coexistence, guest joining, timed draws/reveals, pause/resume, guess resolution, restart recovery and automatic finish. Existing regression and 300-player tests retained. Public browser and venue rehearsal remain required.
+
+## v0.4.0
+
+Local Node.js 22.16.0: 6/6 automated tests passed, including the 300-player simulation, default-off guessing, organizer-only settings, clearing pending guesses when disabled, late joining through question ten, closure at question eleven, and reconnect after the cutoff. JavaScript syntax checks passed. Production load testing remains separate.
