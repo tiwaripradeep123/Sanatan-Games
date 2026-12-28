@@ -1,2 +1,50 @@
-# Sanatan-Games
-Games related to Bhagwaan etc 
+# Sanatan Games — Bhakti Tambola
+
+A responsive HTML, CSS and vanilla JavaScript web application with a Node.js 20+ backend. No npm runtime dependencies or build step. The first game uses 60 names, 12-name balanced tickets, host-controlled clue/reveal, manual marking, server-verified prizes, QR joining, live projector, and guest score history. All play is free, with no wagering.
+
+## Run locally
+
+```sh
+npm test
+npm start
+```
+
+Open http://localhost:8080. Create a room in a host browser; open another browser/private window to join as a player (one guest identity per browser profile). On a shared Wi-Fi network, use the host computer's LAN IP in the browser rather than localhost; QR codes use the current public origin. Test Wi-Fi isolation and firewall access. Never expose an unsecured development server to the public internet.
+
+## Deployment
+
+Use a **single persistent Node.js instance** with a mounted volume for `DATA_DIR`, HTTPS, and a reverse proxy that allows streaming responses (disable buffering, set idle timeout > 30 seconds). Cloudflare can provide DNS/HTTPS/proxy in front of the Node origin; this Node process cannot be deployed unchanged to Cloudflare Workers/Durable Objects. A container or Node hosting service with persistent disk is required. No autoscaling or replicas with the file store. `Dockerfile` included. Set secrets through the host, not GitHub or chat.
+
+```sh
+cp .env.example .env
+# edit values locally
+node --env-file=.env server.js
+```
+
+Production requires `NODE_ENV=production`, `HOST_CODE` (long random organizer secret) and `APP_ORIGIN` (exact HTTPS origin). Set `MAX_PLAYERS` (default 300) after rehearsing on actual hardware; not a guaranteed capacity. Persistent state includes hashed random guest session credentials, room state, ticket marks and results. Back up the volume and restrict access. Do not delete it while guests still need their history. Room codes are discoverable; avoid personal information in display names. Public deployment should add edge rate limiting for creation/join, retention/deletion controls and stronger authenticated host accounts before wider use. A guest can lose identity by clearing cookies or moving devices; registered accounts and multi-device linking are not implemented.
+
+## Optional Supabase history archive
+
+Existing project: `mandir-games`, URL `https://likktejuvgcitlidsegb.supabase.co`. Apply `supabase/migrations/001_game_history.sql` using the Supabase SQL editor or a controlled migration workflow. This creates server-only tables for profiles, sessions and results with RLS, plus a transactional, idempotent archive function. Set `SUPABASE_URL` and `SUPABASE_SECRET_KEY` (server-only; never a publishable key). Finished sessions are queued in local state and retried on transient failures. The local volume remains authoritative for guest identity and active rooms; this is not a cross-instance state backend. Migration and actual remote archive integration have not been run or validated on the live project. If enabled, check server logs for archive errors and inspect game_results after a round. No real accounts, OAuth, public leaderboards or automated data deletion are included yet.
+
+## Game rules
+
+- 12 unique names: 5 Bhagwan, 5 Bharat, 2 world; shuffled positions. No duplicate ticket combinations within a room.
+- Host starts once players join. Late joining is closed, existing players may reconnect. Draw then reveal. Server rejects invalid/uncalled marks and false claims. Host may pause/resume/finish. Players can share a prize when they claim on the same revealed call; no later claims for that prize. After a successful claim, existing marks lock to preserve award integrity. Each award earns 100 XP; luck-based XP is not a measure of religious knowledge.
+- Host and projector display the same live state. Guests may reload and reconnect. The projector can be opened from the host dashboard. History is stored after finish.
+- Content and transliterations are original starter material; temple committee should review all 60 names and clues before use.
+
+## Structure and extension
+
+- `public/`: responsive UI, no frameworks, same-origin fetch + Server-Sent Events (SSE).
+- `server.js`: HTTP API, guest sessions, room lifecycle, live broadcast, server validation.
+- `games/tambola/`: game module, content, ticket generation, scoring and claim rules. Add future modules through registry; shared lifecycle exists, but a new game also needs its own action validation/snapshot/UI integration. Do not treat current Tambola-specific routes as a universal plug-in API.
+- `lib/`: persistence, QR and optional database archiving.
+- `supabase/migrations/`: optional long-term SQL schema.
+- `tests/`: automated server integration checks and concurrency simulation.
+
+## Before temple use
+
+Rehearse on iPhone and Android, confirm actual internet/mobile coverage, test 300 simultaneous participants on deployed hardware, check reconnect and host recovery, confirm projector and accessibility, agree on tie rules, and review temple committee content/privacy approval. For multiple hosts, use separate host accounts/roles in a future release. The host can recover by reopening the same room on the original browser; separate co-host credentials are not implemented.
+
+Third-party QR generator: vendored QRCode for JavaScript by Kazuhiko Arase (MIT header in sources), as modified in qrcode-terminal 0.12.0 (Apache-2.0 license in `lib/vendor`).
