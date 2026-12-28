@@ -5,3 +5,7 @@
 - 300 simulated participants joined a room; all 300 opened SSE connections and received the start, clue and reveal events. A 301st player was rejected. Local test only, not a production benchmark or venue network test.
 - Browser rendering: Chromium with mock network responses using server-generated room snapshots; host and player screens checked at 320, 375, 390, 768 and 1280 px with no horizontal overflow or JS page errors. This was isolated UI validation, not full browser end-to-end testing (browser direct localhost navigation was blocked by the execution environment).
 - Live Supabase archival, public hosting, actual physical phones, production load/security and accessibility audit remain pending. The database schema is supplied but has not been applied.
+
+## v0.2.0
+
+Local Node.js 22.16.0: 4/4 automated tests passed, including the existing 300-player SSE simulation, host participation, private guess selection/change/clear, automatic correct marking, incorrect guess removal, pre-reveal claim rejection, pause/resume and stale-guess rejection. JavaScript syntax checked. Production browser/device rehearsal remains necessary.

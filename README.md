@@ -48,3 +48,7 @@ Existing project: `mandir-games`, URL `https://likktejuvgcitlidsegb.supabase.co`
 Rehearse on iPhone and Android, confirm actual internet/mobile coverage, test 300 simultaneous participants on deployed hardware, check reconnect and host recovery, confirm projector and accessibility, agree on tie rules, and review temple committee content/privacy approval. For multiple hosts, use separate host accounts/roles in a future release. The host can recover by reopening the same room on the original browser; separate co-host credentials are not implemented.
 
 Third-party QR generator: vendored QRCode for JavaScript by Kazuhiko Arase (MIT header in sources), as modified in qrcode-terminal 0.12.0 (Apache-2.0 license in `lib/vendor`).
+
+## v0.2.0 — Host participation and early guesses
+
+Before starting, the organizer may select **Play along** and enter a nickname to receive a unique ticket. Switch between **Host dashboard** and **My player ticket** on the same device; controls remain available in the ticket view. The organizer counts toward room capacity and earns prizes under the same rules as other players. While a clue is open, each player can select one unrevealed name on their own ticket, change it, or tap again to clear it. A correct guess automatically marks that name when the host reveals the answer; an incorrect guess is cleared. Players can still mark revealed names manually. Guess selections are private and never count toward a prize before reveal. Existing room data is compatible; hosts can opt in only during the lobby.
