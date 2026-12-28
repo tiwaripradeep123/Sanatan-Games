@@ -62,3 +62,7 @@ Create a manual or automatic room, and share its usual QR/link. An automatic roo
 ## v0.4.0 — Calm play and organizer dashboard
 
 Tap-to-guess is now off by default, including existing rooms without an explicit setting. Enable it in Game settings while creating a room, or in the authenticated host's Game settings panel during a game. Turning it off clears pending guesses but preserves already marked answers. Players can join manual or automatic games through the tenth revealed answer, until question eleven begins; late arrivals can mark matching previously revealed answers from the call history. Existing players can reconnect even after joining closes. Finished games are collapsed in a dedicated dashboard section, while active games remain visible. Automatic timing fields are shown only for automatic rooms.
+
+## v0.5.0 — Expanded question bank
+
+100 active questions: 50 Bhagwan, Itihasa and devotional figures; 45 sacred places in Bharat; 5 overseas sites (BAPS Akshardham USA, Pashupatinath, Janaki Mandir, Muktinath and Angkor Wat). New rooms randomly select 30, 27 and 3 respectively, for 60 distinct answers per game. New tickets contain 6, 5 and 1 answers from that room's deck, including already revealed answers for late joiners. Retired international entries remain available to existing rooms and saved tickets. Individual questions may repeat across games, but the subset and order are randomized. Existing rooms retain their original decks. Review clues with temple organizers before play.

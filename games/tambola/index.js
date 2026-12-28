@@ -1,8 +1,11 @@
 const {randomInt}=require('node:crypto');
-const {content}=require('./content');
-const byId=Object.fromEntries(content.map(x=>[x.id,x]));
+const {content,allContent}=require('./content');
+const byId=Object.fromEntries(allContent.map(x=>[x.id,x]));
+const ROUND_SIZE=60;
+const BANK_VERSION=2;
 const patterns=[{id:'five',name:'Panch Amrit',description:'Any five marked names',check:m=>m.length>=5},{id:'top',name:'Pratham Darshan',description:'Complete top row',check:(m,t)=>t.slice(0,4).every(x=>m.includes(x))},{id:'middle',name:'Madhya Darshan',description:'Complete middle row',check:(m,t)=>t.slice(4,8).every(x=>m.includes(x))},{id:'bottom',name:'Antim Darshan',description:'Complete bottom row',check:(m,t)=>t.slice(8,12).every(x=>m.includes(x))},{id:'corners',name:'Char Disha',description:'All four corners',check:(m,t)=>[t[0],t[3],t[8],t[11]].every(x=>m.includes(x))},{id:'full',name:'Purna Darshan',description:'All twelve names',check:m=>m.length===12}];
 function shuffle(arr){const a=[...arr];for(let i=a.length-1;i>0;i--){const j=randomInt(i+1);[a[i],a[j]]=[a[j],a[i]];}return a;}
-function ticket(players){const existing=new Set(Object.values(players).map(p=>[...p.ticket].sort().join('|')));for(let i=0;i<100;i++){const t=shuffle([['deity',5],['india',5],['world',2]].flatMap(([c,n])=>shuffle(content.filter(x=>x.category===c).map(x=>x.id)).slice(0,n)));if(!existing.has([...t].sort().join('|')))return t;}throw new Error('Unable to generate unique ticket');}
+function newState(){const deck=shuffle([['deity',30],['india',27],['world',3]].flatMap(([c,n])=>shuffle(content.filter(x=>x.category===c).map(x=>x.id)).slice(0,n)));return {bankVersion:BANK_VERSION,totalQuestions:ROUND_SIZE,deck,pending:null,called:[],winners:{}};}
+function ticket(players,room){const r=room||newState();const pool=[...new Set([...r.deck,...r.called,...(r.pending?[r.pending]:[])])];const counts=r.bankVersion===BANK_VERSION?[['deity',6],['india',5],['world',1]]:[['deity',5],['india',5],['world',2]];const existing=new Set(Object.values(players).map(p=>[...p.ticket].sort().join('|')));for(let i=0;i<100;i++){const t=shuffle(counts.flatMap(([c,n])=>shuffle(pool.filter(id=>byId[id]?.category===c)).slice(0,n)));if(t.length!==12)throw new Error('Insufficient room question pool');if(!existing.has([...t].sort().join('|')))return t;}throw new Error('Unable to generate unique ticket');}
 function checkClaim(room,player,key){const p=patterns.find(x=>x.id===key);if(!p)return 'Unknown prize.';if(!p.check(player.marks,player.ticket))return 'Complete and mark the required pattern first.';if(player.awards.includes(key))return 'You already claimed this prize.';const previous=room.winners[key];if(previous&&previous.draw!==room.called.length)return 'This prize was already awarded on an earlier call.';return null;}
-module.exports={key:'tambola',name:'Bhakti Tambola',content,byId,patterns,shuffle,ticket,checkClaim,newState:()=>({deck:shuffle(content.map(x=>x.id)),pending:null,called:[],winners:{}}),points:p=>p.awards.length*100};
+module.exports={key:'tambola',name:'Bhakti Tambola',content,byId,patterns,shuffle,ticket,checkClaim,newState,ROUND_SIZE,points:p=>p.awards.length*100};

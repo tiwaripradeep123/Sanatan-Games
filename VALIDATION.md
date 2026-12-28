@@ -17,3 +17,7 @@ Local tests cover organizer authentication, logout, role restrictions, singleton
 ## v0.4.0
 
 Local Node.js 22.16.0: 6/6 automated tests passed, including the 300-player simulation, default-off guessing, organizer-only settings, clearing pending guesses when disabled, late joining through question ten, closure at question eleven, and reconnect after the cutoff. JavaScript syntax checks passed. Production load testing remains separate.
+
+## v0.5.0
+
+Local Node.js 22.16.0: 6/6 tests passed, including the 100-entry bank, 60-entry balanced random decks, 300 unique balanced tickets restricted to the room deck, legacy IDs, late joining, automatic mode, guessing settings and the 300-client SSE simulation. Public-device and venue rehearsal remain separate.
