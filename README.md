@@ -13,7 +13,7 @@ Open http://localhost:8080. Create a room in a host browser; open another browse
 
 ## Deployment
 
-Use a **single persistent Node.js instance** with a mounted volume for `DATA_DIR`, HTTPS, and a reverse proxy that allows streaming responses (disable buffering, set idle timeout > 30 seconds). Cloudflare can provide DNS/HTTPS/proxy in front of the Node origin; this Node process cannot be deployed unchanged to Cloudflare Workers/Durable Objects. A container or Node hosting service with persistent disk is required. No autoscaling or replicas with the file store. `Dockerfile` included. Set secrets through the host, not GitHub or chat.
+Use a **single persistent Node.js instance** with a mounted volume for `DATA_DIR`, HTTPS, and a reverse proxy that allows streaming responses (disable buffering, set idle timeout > 30 seconds). Cloudflare can provide DNS/HTTPS/proxy in front of the Node origin; this Node process cannot be deployed unchanged to Cloudflare Workers/Durable Objects. A container or Node hosting service with persistent disk is required. No autoscaling or replicas with the file store. Railway uses native Node.js (Railpack). An optional container recipe is available at `deploy/Dockerfile`; build from the repository root using `docker build -f deploy/Dockerfile .`. Set secrets through the host, not GitHub or chat.
 
 ```sh
 cp .env.example .env
