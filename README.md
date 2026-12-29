@@ -78,3 +78,7 @@ Google sign-in remains optional and disabled until configured. In Google Cloud c
 ## v0.6.1 — Compact room and OAuth recovery
 
 Host board and Player ticket sit beside the room count, with shorter single-row controls. Pause is removed from the UI; Resume remains for previously paused rooms. Guessing retains visual selection instead of instructional text. Google callbacks are accepted at /auth/callback and the production root only with a valid browser-bound PKCE flow; the verifier survives a restart and expires after ten minutes. Logs omit codes and tokens. Hosted Supabase Site URL and allowed redirect URLs must still point to production. Guest play remains available.
+
+## v0.6.2 — Google organizers
+
+Google sign-in from the organizer page returns to /admin. The server grants 12-hour, session-bound organizer access only to verified Google identities pinned by Supabase user UUID and Google provider subject in GOOGLE_ADMIN_IDENTITIES. Identity pins are configured in Railway, not public source or browser metadata. Signing out of organizer access revokes the grant. Existing Google sessions need a fresh sign-in; the host access code remains a fallback. Additional Google administrators can be added to the server allowlist after identity verification. No self-service administrator editing is enabled.
