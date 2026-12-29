@@ -25,3 +25,7 @@ Local Node.js 22.16.0: 6/6 tests passed, including the 100-entry bank, 60-entry 
 ## v0.6.0
 
 Added integration tests for first-come prize capacity, increasing capacity during a game, rejecting invalid limits and unauthorized changes, default early guessing, disabled Google sign-in and session-scoped organizer access. Railway pre-deploy command runs JavaScript syntax check and the full Node test suite. Live Google OAuth and device-specific share-sheet behavior require separate verification.
+
+## v0.6.1
+
+Added a mock-provider regression test for root callback fallback, restart recovery, invite preservation, session rotation, replay rejection and admin isolation. Railway pre-deployment syntax and test checks remain enabled. Real Google OAuth requires hosted redirect settings and an end-to-end browser test.
