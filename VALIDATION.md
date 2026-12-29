@@ -21,3 +21,7 @@ Local Node.js 22.16.0: 6/6 automated tests passed, including the 300-player simu
 ## v0.5.0
 
 Local Node.js 22.16.0: 6/6 tests passed, including the 100-entry bank, 60-entry balanced random decks, 300 unique balanced tickets restricted to the room deck, legacy IDs, late joining, automatic mode, guessing settings and the 300-client SSE simulation. Public-device and venue rehearsal remain separate.
+
+## v0.6.0
+
+Added integration tests for first-come prize capacity, increasing capacity during a game, rejecting invalid limits and unauthorized changes, default early guessing, disabled Google sign-in and session-scoped organizer access. Railway pre-deploy command runs JavaScript syntax check and the full Node test suite. Live Google OAuth and device-specific share-sheet behavior require separate verification.
