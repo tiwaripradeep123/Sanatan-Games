@@ -2,7 +2,7 @@
 (()=>{
  const root=document.documentElement,byId=id=>document.getElementById(id),route=location.pathname,menu=document.querySelector('.profile-menu'),summary=menu?.querySelector('summary');
  const initial=new URL(location.href),q=initial.searchParams;
- const key=route==='/'?'home':route==='/play'?'play':route.startsWith('/learn')?'learn':route.startsWith('/practice')?'practice':route.startsWith('/connect')||route.startsWith('/community')?'connect':'';
+ const key=route==='/'?'home':route.startsWith('/play')?'play':route.startsWith('/learn')?'learn':route.startsWith('/practice')?'practice':route.startsWith('/connect')||route.startsWith('/community')?'connect':'';
  for(const a of document.querySelectorAll('.site-nav [data-nav]'))if(a.dataset.nav===key)a.setAttribute('aria-current',a.getAttribute('href')===route?'page':'location');
  const defaults={text:'standard',contrast:false,motion:false,voice:false,dark:false};
  function read(){try{const x=JSON.parse(localStorage.getItem('sg-accessibility')||'{}');return {text:['standard','large','extra'].includes(x?.text)?x.text:'standard',contrast:x?.contrast===true,motion:x?.motion===true,voice:x?.voice===true,dark:x?.dark===true};}catch{return {...defaults};}}

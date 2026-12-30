@@ -33,7 +33,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - run: node --check server.js && node --check public/app.js && node --check public/learning.js && node --check public/practice.js && node --check public/community.js && node --check public/nav.js && node --check public/telemetry.js
+      - run: node --check server.js && node --check public/app.js && node --check public/learning.js && node --check public/practice.js && node --check public/community.js && node --check public/nav.js && node --check public/telemetry.js && node --check lib/moksha.js && node --check public/moksha.js
       - run: npm test
 
       - name: Install pinned browser test dependencies (CI only)
