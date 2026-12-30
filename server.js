@@ -9,6 +9,15 @@ const fail=(status,message)=>Object.assign(new Error(message),{status});
 const cleanName=s=>String(s??'').trim().replace(/\s+/g,' ').slice(0,40);
 function createApp(env=process.env){
  const production=env.NODE_ENV==='production',hostCode=env.HOST_CODE||'',origin=env.APP_ORIGIN?.replace(/\/$/,'');if(production&&(!hostCode||!origin||!origin.startsWith('https://')))throw Error('Production requires HOST_CODE and HTTPS APP_ORIGIN');
+ // APP_ORIGIN remains the OAuth callback origin. Additional first-party domains
+ // may be authorized for browser writes without changing authentication routing.
+ const allowedOrigins=new Set(origin?[origin]:[]);
+ for(const raw of String(env.APP_ALLOWED_ORIGINS||'').split(',')){
+  const value=raw.trim().replace(/\/$/,'');if(!value)continue;
+  let parsed;try{parsed=new URL(value);}catch{throw Error('Invalid APP_ALLOWED_ORIGINS entry');}
+  if(value.includes('*')||parsed.origin!==value||!['https:','http:'].includes(parsed.protocol)||(production&&parsed.protocol!=='https:'))throw Error('APP_ALLOWED_ORIGINS must contain exact trusted origins');
+  allowedOrigins.add(value);
+ }
  const maxPlayers=Math.max(1,Math.min(1000,Number(env.MAX_PLAYERS)||300));const store=createStore(env.DATA_DIR||path.join(__dirname,'data')),state=store.state,archive=createArchive(store,env);const clients=new Map(),rate=new Map(),rewards=createRewards(store);
  const headers={'X-Content-Type-Options':'nosniff','Referrer-Policy':'same-origin','X-Frame-Options':'DENY','Content-Security-Policy':"default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'",'Cache-Control':'no-store'};
  function json(res,status,data){res.writeHead(status,{...headers,'Content-Type':'application/json; charset=utf-8'});res.end(JSON.stringify(data));}
@@ -57,9 +66,9 @@ function createApp(env=process.env){
  function limit(key,n,window=60000){const now=Date.now();let v=rate.get(key);if(!v||now-v.start>window){v={start:now,count:0};rate.set(key,v);}if(++v.count>n)throw fail(429,'Too many requests. Please wait briefly and try again.');}
  async function body(req){if(!String(req.headers['content-type']).startsWith('application/json'))throw fail(415,'JSON required.');let buf='';for await(const chunk of req){buf+=chunk;if(buf.length>8192)throw fail(413,'Request too large.');}try{const parsed=JSON.parse(buf||'{}');if(!parsed||typeof parsed!=='object'||Array.isArray(parsed))throw Error('Invalid object');return parsed;}catch{throw fail(400,'Invalid JSON.');}}
  function gameHistory(p){return Object.values(state.rooms).filter(r=>r.status==='finished'&&r.players[p.id]).map(r=>({game:games[r.game].name,title:r.title,date:r.finishedAt,points:games[r.game].points(r.players[p.id]),awards:r.players[p.id].awards.map(a=>games[r.game].patterns.find(x=>x.id===a).name)})).sort((a,b)=>b.date.localeCompare(a.date));}
- const server=http.createServer(async(req,res)=>{try{const u=new URL(req.url,'http://localhost'),pathname=u.pathname,method=req.method;for(const[k,v]of Object.entries(headers))res.setHeader(k,v);if(method==='POST'){const expected=origin||`http://${req.headers.host}`;if(req.headers.origin&&req.headers.origin!==expected)throw fail(403,'Request origin not allowed.');}
+ const server=http.createServer(async(req,res)=>{try{const u=new URL(req.url,'http://localhost'),pathname=u.pathname,method=req.method;for(const[k,v]of Object.entries(headers))res.setHeader(k,v);if(method==='POST'&&req.headers.origin){const permitted=allowedOrigins.size?allowedOrigins.has(req.headers.origin):req.headers.origin===`http://${req.headers.host}`;if(!permitted)throw fail(403,'Request origin not allowed.');}
  if(['/auth/google','/auth/callback','/api/auth/logout'].includes(pathname)||(googleEnabled&&method==='GET'&&pathname==='/'&&(u.searchParams.has('code')||u.searchParams.has('error'))))return await handleAuth(req,res,u);
- if(method==='GET'&&pathname==='/api/health')return json(res,200,{ok:true,version:'0.7.3',games:Object.keys(games),practices:['box-breathing'],archiveEnabled:archive.enabled,googleEnabled});
+ if(method==='GET'&&pathname==='/api/health')return json(res,200,{ok:true,version:'0.7.4',games:Object.keys(games),practices:['box-breathing'],archiveEnabled:archive.enabled,googleEnabled});
  if(method==='GET'&&pathname==='/api/me'){const p=user(req,res,true);const history=gameHistory(p);const active=Object.values(state.rooms).filter(r=>r.status!=='finished'&&(r.host===p.id||r.players[p.id])).map(r=>({code:r.code,title:r.title,role:role(r,p)}));return json(res,200,{name:p.name,displayName:p.displayName,history,active,signedIn:p.signedIn,googleEnabled,isAdmin:isAdmin(p),canManageAdmins:canManageAdmins(p)});}
  if(method==='GET'&&pathname==='/api/journey'){const p=user(req,res,true);return json(res,200,{name:p.name,displayName:p.displayName,signedIn:p.signedIn,googleEnabled,...rewards.progress(p.id,gameHistory(p))});}
  if(method==='POST'&&['/api/practice/box-breathing/start','/api/practice/box-breathing/complete','/api/practice/box-breathing/cancel'].includes(pathname)){
