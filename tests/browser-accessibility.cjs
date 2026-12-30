@@ -10,7 +10,7 @@ const {chromium}=require('playwright'),axe=require('axe-core'),{createApp}=requi
  for(const viewport of [{width:1280,height:900},{width:390,height:844},{width:320,height:740}]){
   const page=await browser.newPage({viewport,bypassCSP:true});const errors=[];page.on('pageerror',e=>errors.push(e.message));
   for(const route of ['/','/play','/learn','/learn/shlokas','/learn/kids','/learn/coloring','/practice','/practice/box-breathing','/practice/alternate-nostril','/connect','/community/ideas','/account','/journey']){
-   await page.goto(base+route);await page.locator('main h1:visible').first().waitFor();
+   console.log('Checking '+viewport.width+'px '+route);await page.goto(base+route);try{await page.locator('main h1:visible').first().waitFor({timeout:10000});}catch(e){throw Error(route+' at '+viewport.width+'px: '+e.message+'; browser errors: '+errors.join('; ')+'; main: '+(await page.locator('main').innerText()).slice(0,200));}
    await page.waitForFunction(()=>!document.querySelector('main [aria-busy=true]')&&document.querySelector('main').getAttribute('aria-busy')!=='true');
    assert.equal(await page.locator('.site-nav a').count(),5,route);
    for(const a of await page.locator('.site-nav a').all()){assert.ok(await a.isVisible(),route);assert.ok(await a.locator('span').isVisible(),route);}
