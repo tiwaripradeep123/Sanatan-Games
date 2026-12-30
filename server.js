@@ -75,14 +75,14 @@ function createApp(env=process.env){
  if(method==='GET'&&pathname==='/api/me'){const p=user(req,res,true);const history=gameHistory(p);const active=Object.values(state.rooms).filter(r=>r.status!=='finished'&&(r.host===p.id||r.players[p.id])).map(r=>({code:r.code,title:r.title,role:role(r,p)}));return json(res,200,{name:p.name,displayName:p.displayName,history,active,signedIn:p.signedIn,googleEnabled,isAdmin:isAdmin(p),canManageAdmins:canManageAdmins(p)});}
  function learningMedia(id,admin=false){const asset=learning.asset(id,admin);res.writeHead(200,{'Content-Type':asset.type,'Content-Length':asset.size,'Content-Disposition':asset.type==='application/pdf'?'attachment; filename="sanatan-resource.pdf"':'inline','Content-Security-Policy':"default-src 'none'; sandbox",'Cache-Control':'no-store','X-Content-Type-Options':'nosniff'});const stream=fs.createReadStream(asset.file);stream.on('error',()=>res.destroy());res.on('close',()=>stream.destroy());stream.pipe(res);}
  if(method==='GET'&&pathname==='/api/learning'){const p=user(req,res,true);return json(res,200,{name:p.displayName,signedIn:p.signedIn,catalog:learning.list(),progress:rewards.learningProgress(p.id)});}
- const lessonMatch=pathname.match(/^\\/api\\/learning\\/(lesson|media)\\/([a-z0-9-]{1,80})$/);
+ const lessonMatch=pathname.match(new RegExp('^/api/learning/(lesson|media)/([a-z0-9-]{1,80})$'));
  if(method==='GET'&&lessonMatch){if(lessonMatch[1]==='media')return learningMedia(lessonMatch[2]);return json(res,200,learning.detail(lessonMatch[2]));}
  if(method==='POST'&&pathname==='/api/learning/complete'){const p=user(req,res),b=await body(req);limit('learning:'+p.id,60);if(state.tokens[p.sessionKey]!==p.id)throw fail(401,'Session changed.');const result=learning.check(b.id,b);if(!result.correct)return json(res,200,result);return json(res,200,{correct:true,explanation:result.explanation,...rewards.completeLearning(p.id,{id:b.id,title:result.title,category:result.category})});}
  if(pathname.startsWith('/api/admin/learning')){
   const p=user(req,res);if(!canEditLearning(p))throw fail(403,'Verified organizer Google sign-in required.');
   if(method==='GET'&&pathname==='/api/admin/learning')return json(res,200,{items:learning.adminList(),canPublish:canManageAdmins(p),driveConfigured:drive.configured});
   if(method==='GET'&&pathname==='/api/admin/learning/drive'){limit('learning-drive:'+p.id,10);return json(res,200,await drive.list());}
-  const target=pathname.match(/^\\/api\\/admin\\/learning\\/(lesson|media)\\/([a-z0-9-]{1,80})$/);
+  const target=pathname.match(new RegExp('^/api/admin/learning/(lesson|media)/([a-z0-9-]{1,80})$'));
   if(method==='GET'&&target)return target[1]==='media'?learningMedia(target[2],true):json(res,200,learning.adminDetail(target[2]));
   if(method==='POST'&&target?.[1]==='media'){
    limit('learning-upload:'+p.id,15);if(Number(req.headers['content-length']||0)>MAX_MEDIA)throw fail(413,'File exceeds 6 MB.');
