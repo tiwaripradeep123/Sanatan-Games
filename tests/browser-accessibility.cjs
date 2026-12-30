@@ -27,9 +27,8 @@ const {chromium}=require('playwright'),axe=require('axe-core'),{createApp}=requi
   await page.goto(base+'/account');await page.locator('#accessibility-form').waitFor();await page.locator('#accessibility-form select').selectOption('extra');await page.locator('#accessibility-form input[name=contrast]').check();await page.locator('#accessibility-form button[type=submit]').click();await page.goto(base+'/practice');assert.equal(await page.locator('html').getAttribute('data-text-size'),'extra');assert.ok(await page.locator('html').evaluate(el=>el.classList.contains('high-contrast')));assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth+1),false,'large text overflows');
   assert.deepEqual(errors,[],'Browser errors at width '+viewport.width);await page.close();console.log('PASS responsive branding, navigation, keyboard and preferences at '+viewport.width+'px');
  }
- // Existing contrast findings are reported explicitly; structural accessibility issues gate the release.
+ // All detected WCAG findings gate the release.
  console.log('AXE WCAG findings: '+JSON.stringify(violations));
- const structural=violations.filter(v=>v.id!=='color-contrast');assert.deepEqual(structural,[],'Structural accessibility findings');
- if(violations.some(v=>v.id==='color-contrast'))console.warn('Contrast findings require follow-up; this smoke check does not establish WCAG conformance.');
+ assert.deepEqual(violations,[],'Automated WCAG findings');
  }finally{await browser?.close();server.closeAllConnections();await new Promise(r=>server.close(r));fs.rmSync(dir,{recursive:true,force:true});}
 })().catch(e=>{console.error(e);process.exitCode=1;});
