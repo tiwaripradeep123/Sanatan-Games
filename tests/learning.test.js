@@ -69,9 +69,11 @@ test('learning HTTP routes enforce editor and owner privileges while preserving 
  assert.equal((await req('/api/admin/learning',owner,{action:'setColoringFolder',folder:'https://evil.example/folder'})).status,400);
  const configured=await(await req('/api/admin/learning',owner,{action:'setColoringFolder',folder:'https://drive.google.com/drive/folders/'+root})).json();assert.equal(configured.folderId,root);assert.equal(configured.configured,false);
  assert.equal(store.state.coloringDriveFolderId,root);
- assert.equal((await req('/api/admin/learning/coloring-drive',owner)).status,200);
- assert.equal((await req('/api/admin/learning/coloring-drive')).status,401);
- assert.equal((await req('/api/admin/learning',owner,{action:'importColoringDrive',fileId:'test-file-123456'})).status,503);
+ assert.equal((await req('/api/admin/learning/coloring-status',owner)).status,200);
+ assert.equal((await req('/api/admin/learning/coloring-status')).status,401);
+ assert.equal((await req('/api/admin/learning',owner,{action:'importColoringDrive',fileId:'test-file-123456'})).status,400);
+ assert.equal((await req('/api/admin/learning',owner,{action:'syncColoring'})).status,409);
+ assert.equal((await req('/api/admin/learning',owner,{action:'setColoringFolder',folder:root,enabled:true,approved:true})).status,409);
  const emptyPrintables=await req('/api/printables');assert.equal(emptyPrintables.status,200);assert.deepEqual(await emptyPrintables.json(),{items:[]});assert.equal(emptyPrintables.headers.get('set-cookie'),null);
  let sheet=await(await req('/api/admin/learning',editor,{action:'save',lesson:{title:'Coloring test',category:'coloring',audience:'kids',summary:'Test only',body:'Example',sourceUrl:'https://drive.google.com/open?id=private'}})).json();
  assert.equal((await req('/api/admin/learning',owner,{action:'publish',id:sheet.id,version:sheet.version})).status,400);
