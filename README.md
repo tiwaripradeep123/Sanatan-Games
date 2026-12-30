@@ -1,5 +1,8 @@
 # Sanatan Games — Bhakti Tambola
 
+> **License — public source, restricted reuse.** New project-owned material is subject to the [Sanatan Games Proprietary, Source-Available License](LICENSE). Public viewing and personal, noncommercial evaluation are allowed; unauthorized competing deployments, commercial reuse and redistribution of protected new material require separate written permission. Previously Apache-2.0-licensed material retains its existing rights, and third-party license terms remain in effect. See [historical Apache license](LICENSE-APACHE-2.0.txt). This is not an open-source license for new material.
+
+
 A responsive HTML, CSS and vanilla JavaScript web application with a Node.js 20+ backend. No npm runtime dependencies or build step. The first game uses 60 names, 12-name balanced tickets, host-controlled clue/reveal, manual marking, server-verified prizes, QR joining, live projector, and guest score history. All play is free, with no wagering.
 
 ## Run locally
