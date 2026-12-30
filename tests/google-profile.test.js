@@ -16,3 +16,18 @@ test('forged email, provider subject mismatch and unverified email cannot enroll
  const e=createAdminEnrollment({}, {GOOGLE_ADMIN_ENROLL_EMAILS:address},async()=>{throw Error('should not call');});assert.equal(await e.candidate({id,user_metadata:{email:address,email_verified:true},identities:[]},'token'),null);
 });
 test('greeting name is separate from nickname and whitespace is normalized',()=>{assert.equal(nameOf(identity),'Example Organizer');assert.equal(nameOf({identities:[],user_metadata:{name:'  A   Person  '}}),'A Person');assert.equal(nameOf({identities:[]}), '');});
+
+test('owner-managed invitations persist, can be revoked and cannot be claimed by stale callbacks',async()=>{
+ const state={},ownerKey='11111111-1111-4111-8111-111111111111:999',address='trusted@gmail.com';
+ const env={GOOGLE_ADMIN_OWNER_IDENTITY:ownerKey,GOOGLE_ADMIN_OWNER_EMAIL:'owner@gmail.com',GOOGLE_ADMIN_ENROLL_EMAILS:'legacy@gmail.com'};
+ const id={id:'22222222-2222-4222-8222-222222222222',identities:[{provider:'google',provider_id:'123',identity_data:{email:address,email_verified:true}}]};
+ const fetcher=async()=>({ok:true,json:async()=>({email:address,sub:'123',email_verified:true})});
+ let e=createAdminEnrollment(state,env,fetcher);
+ assert.equal(e.isOwner(ownerKey),true);assert.equal(e.isOwner(id.id+':123'),false);
+ assert.throws(()=>e.invite('owner@gmail.com'),{status:409});assert.throws(()=>e.revoke('owner@gmail.com'),{status:400});
+ e.invite(' TRUSTED@gmail.com ');assert.equal(e.list().find(x=>x.email===address).status,'pending');
+ const stale=await e.candidate(id,'token');e.revoke(address);e.invite(address);e.enroll(stale);assert.equal(e.pinned(id.id+':123'),false);
+ e.enroll(await e.candidate(id,'token'));assert.equal(e.pinned(id.id+':123'),true);
+ e=createAdminEnrollment(JSON.parse(JSON.stringify(state)),env,fetcher);assert.equal(e.list().find(x=>x.email===address).status,'active');
+ assert.equal(e.revoke(address),id.id+':123');assert.equal(e.pinned(id.id+':123'),false);e.revoke('legacy@gmail.com');assert.equal(e.list().length,0);
+});
