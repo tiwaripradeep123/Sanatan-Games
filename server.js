@@ -3,6 +3,7 @@ const {randomBytes,randomUUID,randomInt,createHash,timingSafeEqual}=require('nod
 const {createStore}=require('./lib/store'),{createArchive}=require('./lib/archive'),{qrSvg}=require('./lib/qr');
 const {createRewards}=require('./lib/rewards');
 const {createMoksha,board:mokshaBoard}=require('./lib/moksha');
+const {audio:soundSprite}=require('./lib/sound-sprite');
 const {renderShell}=require('./lib/site-shell');
 const {createTelemetry}=require('./lib/telemetry');
 const {createLearning,MAX_MEDIA,mediaType}=require('./lib/learning');
@@ -88,6 +89,13 @@ function createApp(env=process.env){
  const server=http.createServer(async(req,res)=>{try{const u=new URL(req.url,'http://localhost'),pathname=u.pathname,method=req.method;for(const[k,v]of Object.entries(headers))res.setHeader(k,v);if(method==='POST'&&req.headers.origin){const permitted=allowedOrigins.size?allowedOrigins.has(req.headers.origin):req.headers.origin===`http://${req.headers.host}`;if(!permitted)throw fail(403,'Request origin not allowed.');}
  if(['/auth/google','/auth/callback','/api/auth/logout'].includes(pathname)||(googleEnabled&&method==='GET'&&pathname==='/'&&(u.searchParams.has('code')||u.searchParams.has('error'))))return await handleAuth(req,res,u);
  if(method==='GET'&&pathname==='/api/health')return json(res,200,{ok:true,version:'0.10.0',games:[...Object.keys(games),'moksha-patam'],practices:['box-breathing','alternate-nostril'],archiveEnabled:archive.enabled,googleEnabled});
+ if(pathname==='/sound-cues.wav'&&(method==='GET'||method==='HEAD')){
+  const total=soundSprite.length;let start=0,end=total-1,status=200;const range=req.headers.range;
+  if(range){const m=/^bytes=(\d*)-(\d*)$/.exec(range);if(!m||!m[1]&&!m[2]){res.writeHead(416,{'Content-Range':'bytes */'+total});return res.end();}
+   if(!m[1]){const suffix=Number(m[2]);start=Math.max(0,total-suffix);}else{start=Number(m[1]);if(m[2])end=Math.min(end,Number(m[2]));}
+   if(!Number.isSafeInteger(start)||!Number.isSafeInteger(end)||start<0||start>end||start>=total){res.writeHead(416,{'Content-Range':'bytes */'+total});return res.end();}status=206;}
+  res.writeHead(status,{'Content-Type':'audio/wav','Accept-Ranges':'bytes','Content-Length':end-start+1,'Cache-Control':'public, max-age=86400',...(status===206?{'Content-Range':'bytes '+start+'-'+end+'/'+total}:{})});return res.end(method==='HEAD'?undefined:soundSprite.subarray(start,end+1));
+ }
  if(pathname==='/api/moksha'&&(method==='GET'||method==='POST')){
   if(method==='GET'){const p=user(req,res,true);return json(res,200,{rooms:moksha.list(p.id),boards:Object.fromEntries([36,64,100].map(n=>[n,mokshaBoard(n)])),signedIn:p.signedIn,displayName:p.displayName,googleEnabled});}
   const p=user(req,res),b=await body(req);if(state.tokens[p.sessionKey]!==p.id||state.sessionExpiry[p.sessionKey]&&state.sessionExpiry[p.sessionKey]<=Date.now())throw fail(401,'Session changed.');
@@ -96,7 +104,7 @@ function createApp(env=process.env){
   throw fail(400,'Unknown game action.');
  }
  const mokshaMatch=pathname.match(/^\/api\/moksha\/(\d{6})$/);
- if(mokshaMatch&&(method==='GET'||method==='POST')){const p=user(req,res);if(method==='GET'){limit('moksha-read:'+p.id,100);return json(res,200,moksha.view(p.id,mokshaMatch[1]));}const b=await body(req);if(state.tokens[p.sessionKey]!==p.id||state.sessionExpiry[p.sessionKey]&&state.sessionExpiry[p.sessionKey]<=Date.now())throw fail(401,'Session changed.');limit('moksha-action:'+p.id,60);return json(res,200,moksha.action(p,mokshaMatch[1],b));}
+ if(mokshaMatch&&(method==='GET'||method==='POST')){const p=user(req,res);if(method==='GET'){limit('moksha-read:'+p.id,100);return json(res,200,moksha.view(p.id,mokshaMatch[1]));}const b=await body(req);if(state.tokens[p.sessionKey]!==p.id||state.sessionExpiry[p.sessionKey]&&state.sessionExpiry[p.sessionKey]<=Date.now())throw fail(401,'Session changed.');if(b.action==='reaction'){limit('moksha-reaction:'+p.id,30);return json(res,200,moksha.react(p,mokshaMatch[1],b.emoji));}limit('moksha-action:'+p.id,60);return json(res,200,moksha.action(p,mokshaMatch[1],b));}
  if(method==='GET'&&pathname==='/api/nav-profile'){let p;try{p=user(req,res);}catch{return json(res,200,{signedIn:false,googleEnabled,isAdmin:false});}return json(res,200,{signedIn:p.signedIn,displayName:p.signedIn?p.displayName:'',googleEnabled,isAdmin:isAdmin(p)});}
  if(method==='GET'&&pathname==='/api/me'){const p=user(req,res,true);const history=gameHistory(p);const active=Object.values(state.rooms).filter(r=>r.status!=='finished'&&(r.host===p.id||r.players[p.id])).map(r=>({code:r.code,title:r.title,role:role(r,p)}));return json(res,200,{name:p.name,displayName:p.displayName,history,active,signedIn:p.signedIn,googleEnabled,isAdmin:isAdmin(p),canManageAdmins:canManageAdmins(p),consentPrompt:p.signedIn?community.getPrefs(p.id).needsPrompt:false});}
  function learningMedia(id,admin=false){const asset=learning.asset(id,admin);res.writeHead(200,{'Content-Type':asset.type,'Content-Length':asset.size,'Content-Disposition':asset.type==='application/pdf'?'attachment; filename="sanatan-resource.pdf"':u.searchParams.get('download')==='1'?'attachment; filename="sanatan-coloring.'+({'image/png':'png','image/jpeg':'jpg','image/webp':'webp'}[asset.type]||'bin')+'"':'inline','Content-Security-Policy':"default-src 'none'; sandbox",'Cache-Control':'no-store','X-Content-Type-Options':'nosniff'});const stream=fs.createReadStream(asset.file);stream.on('error',()=>res.destroy());res.on('close',()=>stream.destroy());stream.pipe(res);}
