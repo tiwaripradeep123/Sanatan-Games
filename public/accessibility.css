@@ -27,3 +27,6 @@ html.high-contrast.dark-site{--paper:#080808;--surface:#141414;--ink:#fff;--mute
 @media(max-width:360px){.unified-header .brand-icon img{width:76px}.unified-header .header-greeting{font-size:.72rem}.profile-menu summary{font-size:.75rem}.site-nav a{font-size:.68rem}}
 @media(max-width:750px){html[data-text-size=extra]{--bottom-nav-space:90px}}
 @media(max-width:320px){.learn-destinations{grid-template-columns:1fr}}
+
+/* Planned and unearned states remain readable; de-emphasize artwork, not text. */
+.future{opacity:1}.journey-badge:not(.earned){opacity:1;filter:none}.journey-badge:not(.earned)>span{filter:grayscale(1)}
