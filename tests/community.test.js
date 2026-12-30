@@ -77,6 +77,6 @@ test('community routes enforce session and owner checks while preserving all exi
  const dashboard=await(await req('/api/admin/community',owner)).json();assert.equal(dashboard.totals.subscriptions.progress,0);assert.equal(JSON.stringify(dashboard).includes('@example.com'),false);
 });
 test('shared branding and new frontend scripts parse',()=>{
- for(const name of ['index.html','practice.html','learning.html','community.html']){const html=fs.readFileSync(path.join(__dirname,'../public',name),'utf8');assert.match(html,/src="\/brand.webp"/);assert.match(html,/class="site-nav"/);assert.match(html,/href="\/account"/);}
+ for(const name of ['index.html','practice.html','learning.html','community.html']){const html=require('../lib/site-shell').renderShell(fs.readFileSync(path.join(__dirname,'../public',name),'utf8'));assert.match(html,/src="\/brand.webp"/);assert.match(html,/class="site-nav"/);assert.match(html,/href="\/account"/);}
  for(const name of ['app.js','practice.js','learning.js','community.js','nav.js'])new vm.Script(fs.readFileSync(path.join(__dirname,'../public',name),'utf8'));
 });
