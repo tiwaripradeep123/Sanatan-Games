@@ -1,0 +1,107 @@
+'use strict';
+const $=id=>document.getElementById(id),app=$('learning-app'),status=$('learning-status');
+const categories={shloka:'Shlokas',story:'Stories',discover:'Discover Bhagwan',family:'Family values',practice:'Practice',resource:'Resources'};
+const audiences={family:'All ages',kids:'Kids',teens:'Teens',adults:'Adults'};
+const icons={shloka:'ॐ',story:'📖',discover:'🪷',family:'🌱',practice:'🙏',resource:'📚'};
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const safeId=v=>/^[a-z0-9-]{1,80}$/.test(v||'')?v:'';
+const route=location.pathname,admin=route==='/admin/content';
+let catalog=[],profile=null,progress={completedIds:[],xp:0,count:0},active=null,adminData=null,editing=null,busy=false,dirty=false,filter='',query='',lineIndex=0,hideLine=false;
+const notify=t=>{status.textContent=t||'';};
+function options(values,current){return Object.entries(values).map(([v,l])=>'<option value="'+esc(v)+'"'+(v===current?' selected':'')+'>'+esc(l)+'</option>').join('');}
+async function api(path,body,raw=false){
+ const init=body===undefined?{}:{method:'POST',headers:{'Content-Type':raw?'application/octet-stream':'application/json'},body:raw?body:JSON.stringify(body)};
+ const response=await fetch('/api'+path,init);
+ let data;try{data=await response.json();}catch{throw Error('Could not read the server response.');}
+ if(!response.ok)throw Error(data.error||'Request failed.');return data;
+}
+function heading(title,description,eyebrow='LEARN · GROW'){return '<section class="learn-intro"><p class="eyebrow">'+esc(eyebrow)+'</p><h1>'+esc(title)+'</h1><p class="muted">'+esc(description)+'</p></section>';}
+function completed(id){return progress.completedIds.includes(id);}
+function mediaMarkup(media){if(!media)return '';return media.type==='application/pdf'?'<p><a class="learn-link" href="'+esc(media.url)+'" download>Download printable PDF</a></p>':'<figure class="learn-media"><img src="'+esc(media.url)+'" alt="Illustration or poster for this learning resource" loading="lazy"></figure>';}
+function tile(l){return '<article class="card learn-tile"><div class="row between"><span class="learn-emoji" aria-hidden="true">'+icons[l.category]+'</span><span class="tag '+(completed(l.id)?'live':'')+'">'+(completed(l.id)?'Completed':esc(categories[l.category]))+'</span></div><h2>'+esc(l.title)+'</h2><p class="muted">'+esc(l.summary||'Explore this learning resource.')+'</p><div class="learn-meta">'+l.minutes+' min · '+esc(audiences[l.audience])+(l.week?' · Week '+l.week:'')+'</div><button class="secondary" data-open="'+esc(l.id)+'">'+(completed(l.id)?'Review lesson':'Open lesson')+'</button></article>';}
+function grid(items){return items.length?'<div class="learn-grid">'+items.map(tile).join('')+'</div>':'<p class="empty">No matching lessons yet. Try another category or search.</p>';}
+function progressStrip(){return '<div class="card learn-progress row between"><div><strong>'+progress.count+' lesson'+(progress.count===1?'':'s')+' completed</strong><p class="small muted">Learn at your own pace. Repeat any lesson.</p></div><div><strong class="learn-xp">'+progress.xp+' XP</strong><br><a href="/journey">My Journey</a></div></div>';}
+function listFiltered(items){const term=query.trim().toLocaleLowerCase();return items.filter(l=>(!filter||l.category===filter)&&(!term||[l.title,l.summary,categories[l.category],audiences[l.audience]].join(' ').toLocaleLowerCase().includes(term)));}
+function renderResults(){const node=$('learn-results');if(node)node.innerHTML=grid(listFiltered(catalog));}
+function renderCatalog(){
+ active=null;notify('');let html='';
+ if(route==='/learn/shlokas'){html=heading('Shloka Master','Read, understand, memorize and recite at your own pace.','LEARN · RECITE · REMEMBER')+progressStrip()+grid(catalog.filter(l=>l.category==='shloka'));}
+ else if(route==='/learn/kids'){
+  const lessons=catalog.filter(l=>l.week>0&&['kids','family'].includes(l.audience));const weeks=[...new Set(lessons.map(l=>l.week))].sort((a,b)=>a-b);
+  html=heading('Little Sanatani','Weekly adventures in family, love, Bhakti and personal values. Choose a week or revisit a favorite.','KIDS CORNER')+progressStrip()+'<p class="notice">Practice with a trusted adult if you need help. No photos, voice recordings or personal stories are collected.</p>'+weeks.map(w=>'<section class="learn-week"><div class="row between"><h2>Week '+w+' · '+esc(w<=5?'Family and love':w===6?'Core identity':'Keep learning')+'</h2><span class="tag">'+lessons.filter(l=>l.week===w&&completed(l.id)).length+'/'+lessons.filter(l=>l.week===w).length+' complete</span></div>'+grid(lessons.filter(l=>l.week===w))+'</section>').join('');
+ }else if(route==='/learn/daily'){
+  const day=Math.floor(Date.now()/86400000),pick=(cats,offset)=>{const a=catalog.filter(l=>cats.includes(l.category));return a.length?a[(day+offset)%a.length]:null;};
+  const choices=[pick(['shloka'],0),pick(['discover','story','resource'],1),pick(['family','practice'],2)].filter(Boolean);
+  html=heading('Daily Sanatan Journey','A small, flexible routine for learning, mindfulness and family connection.','TODAY · ONE STEP AT A TIME')+progressStrip()+'<div class="learn-grid">'+choices.map(tile).join('')+'<article class="card learn-tile"><span class="learn-emoji">🪷</span><h2>Box Breathing</h2><p class="muted">Take a mindful moment and breathe gently.</p><div class="learn-meta">Custom timing · existing daily practice XP</div><a class="learn-link" href="/practice/box-breathing">Open practice</a></article></div><p class="small muted">Suggestions rotate by UTC day. Learning XP is earned once per lesson; revisiting is always welcome.</p>';
+ }else{
+  html=heading('Sanatan Library','Explore stories, shlokas, devotional symbols and meaningful family activities.')+progressStrip()+'<section class="card learn-filter"><label class="label" for="learn-search">Search lessons</label><input id="learn-search" type="search" placeholder="Search by title or topic" value="'+esc(query)+'"><label class="label" for="learn-category">Category</label><select id="learn-category"><option value="">All categories</option>'+options(categories,filter)+'</select></section><div id="learn-results">'+grid(listFiltered(catalog))+'</div>';
+ }
+ app.innerHTML=html;app.setAttribute('aria-busy','false');
+ $('learn-search')?.addEventListener('input',e=>{query=e.target.value;renderResults();});$('learn-category')?.addEventListener('change',e=>{filter=e.target.value;renderResults();});
+}
+function paintLine(){const lines=active.verse.split('\n').filter(Boolean),trans=active.transliteration.split('\n');$('memorize-index').textContent='Line '+(lineIndex+1)+' of '+lines.length;$('memorize-line').textContent=hideLine?'Try reciting from memory':lines[lineIndex];$('memorize-trans').textContent=hideLine?'':trans[lineIndex]||'';$('memorize-toggle').textContent=hideLine?'Reveal line':'Hide line';$('memorize-next').disabled=lineIndex===lines.length-1;$('memorize-prev').disabled=lineIndex===0;}
+function renderLesson(l){
+ active=l;lineIndex=0;hideLine=false;notify('');
+ app.innerHTML='<button class="quiet" data-action="back">← Back to learning</button>'+heading(l.title,l.summary||categories[l.category],(categories[l.category]||'LEARN')+' · '+l.minutes+' MIN')+'<article class="card learn-lesson">'+mediaMarkup(l.media)+(l.verse?'<section class="verse-box"><h2>Sanskrit</h2><p class="verse-text" lang="sa">'+esc(l.verse)+'</p><p class="transliteration">'+esc(l.transliteration)+'</p><button class="secondary" data-action="memorize">Practice line by line</button><div id="memorize" class="memorize" hidden><p class="small muted" id="memorize-index"></p><p class="verse-text" id="memorize-line"></p><p class="transliteration" id="memorize-trans"></p><div class="row"><button class="quiet" id="memorize-prev" data-action="line-prev">Previous</button><button class="secondary" id="memorize-toggle" data-action="line-toggle">Hide line</button><button class="quiet" id="memorize-next" data-action="line-next">Next</button></div></div></section>':'')+(l.body?'<section><h2>'+ (l.verse?'Meaning':'Explore') +'</h2><p class="lesson-text">'+esc(l.body)+'</p></section>':'')+(l.practice?'<section class="learn-practice"><h2>Try it yourself</h2><p class="lesson-text">'+esc(l.practice)+'</p></section>':'')+'<section class="learn-check"><h2>'+ (l.quiz?'Check your understanding':'Complete the activity')+'</h2><form id="complete-form" class="stack">'+(l.quiz?'<fieldset><legend>'+esc(l.quiz.question)+'</legend>'+l.quiz.options.map((v,i)=>'<label class="learn-choice"><input type="radio" name="answer" value="'+i+'" required> <span>'+esc(v)+'</span></label>').join('')+'</fieldset>':'<label class="learn-choice"><input type="checkbox" name="confirm" required> <span>I have finished this activity.</span></label>')+'<button class="primary" type="submit">'+(l.quiz?'Check answer':'Mark complete')+'</button><p class="small muted">'+(completed(l.id)?'Already completed · revision is always welcome.':'First completion earns 15 XP.')+'</p><p id="lesson-result" role="status"></p></form></section></article>';
+ app.setAttribute('aria-busy','false');app.querySelector('h1')?.scrollIntoView({block:'start'});
+ if(l.verse)paintLine();
+}
+async function openLesson(id){if(!safeId(id))return;try{app.setAttribute('aria-busy','true');renderLesson(await api('/learning/lesson/'+id));}catch(e){notify(e.message);app.setAttribute('aria-busy','false');}}
+async function finishLesson(form){const l=active;if(!l)return;const fd=new FormData(form);const body={id:l.id,version:l.version};if(l.quiz)body.answer=Number(fd.get('answer'));else body.confirm=fd.get('confirm')==='on';const r=await api('/learning/complete',body);const node=$('lesson-result');if(!node)return;
+ if(!r.correct){node.textContent=r.message;node.className='learn-feedback';return;}
+ if(!completed(l.id)){progress.completedIds.push(l.id);progress.count++;progress.xp+=r.earnedXp;}
+ node.className='learn-feedback correct';node.textContent=r.explanation+(r.earnedXp?' +'+r.earnedXp+' XP!':' Already completed; no extra XP.');
+}
+function field(label,name,value,max,placeholder=''){return '<label class="label">'+esc(label)+'<input name="'+name+'" maxlength="'+max+'" value="'+esc(value)+'" placeholder="'+esc(placeholder)+'"></label>';}
+function area(label,name,value,max,rows=4){return '<label class="label">'+esc(label)+'<textarea name="'+name+'" maxlength="'+max+'" rows="'+rows+'">'+esc(value)+'</textarea></label>';}
+function renderAdmin(){
+ const d=editing?.draft||{},id=editing?.id||'',q=d.quiz;
+ const list=adminData.items.map(x=>'<li class="row between"><div><strong>'+esc(x.title)+'</strong><p class="small muted">'+esc(categories[x.category])+' · '+(x.published?'Live version exists':'Draft only')+'</p></div><button class="quiet" data-edit="'+esc(x.id)+'">Edit</button></li>').join('');
+ app.innerHTML=heading('Content Manager','Create lessons and import approved source material. Editors save drafts; the owner publishes.','ORGANIZER · PRIVATE')+'<p><a href="/admin">← Organizer dashboard</a></p><div class="learn-admin-grid"><section class="card"><div class="row between"><h2>Lessons</h2><button class="secondary" data-action="new">New draft</button></div><ul class="list">'+list+'</ul><div class="learn-drive"><h3>Google Drive import</h3><p class="small muted">Imports are private drafts. Only explicitly configured folder contents are available.</p>'+(adminData.driveConfigured?'<button class="secondary" data-action="drive-list">Browse Drive folder</button><div id="drive-results"></div>':'<p class="notice small">Direct Drive import is not configured. Download an approved file from Drive, then attach it to a saved draft below.</p>')+'</div></section><section class="card"><h2>'+ (id?'Edit draft':'New draft')+'</h2><p class="small muted">'+(editing?.published?'A published version is live. Saving this draft does not change it until the owner publishes.':'This draft is private until published.')+'</p><form id="draft-form" class="stack">'+field('Title','title',d.title,100)+'<div class="learn-form-grid"><label class="label">Category<select name="category">'+options(categories,d.category||'resource')+'</select></label><label class="label">Audience<select name="audience">'+options(audiences,d.audience||'family')+'</select></label><label class="label">Week (0 = none)<input type="number" name="week" min="0" max="52" value="'+(d.week||0)+'"></label><label class="label">Minutes<input type="number" name="minutes" min="1" max="60" value="'+(d.minutes||3)+'" required></label></div>'+area('Short summary','summary',d.summary,240,2)+area('Lesson text / meaning','body',d.body,4000,7)+area('Sanskrit verse (optional)','verse',d.verse,1000,3)+area('Transliteration (optional)','transliteration',d.transliteration,1000,3)+area('Activity instructions (optional)','practice',d.practice,600,3)+'<details class="learn-details" '+(q?'open':'')+'><summary>Optional quiz</summary>'+field('Question','question',q?.question,240)+area('Options (one per line, 2–4)','options',q?.options.join('\n'),480,4)+'<label class="label">Correct option number<input type="number" name="answer" min="1" max="4" value="'+(q?q.answer+1:1)+'"></label>'+area('Explanation','explanation',q?.explanation,400,3)+'</details><details class="learn-details"><summary>Private source reference</summary>'+field('Source name','sourceName',d.sourceName,200)+field('Google Drive / Docs URL','sourceUrl',d.sourceUrl,300,'https://drive.google.com/...')+'</details><button class="primary" type="submit">Save draft</button></form>'+(id?'<section class="learn-details"><h3>Attach approved media</h3><p class="small muted">PNG, JPEG, WebP or PDF, up to 6 MB. Save draft edits before uploading. The public version stays unchanged until published.</p>'+(d.media?mediaMarkup({type:d.media.type,url:'/api/admin/learning/media/'+id})+'<button class="quiet" data-action="remove-media">Remove draft attachment</button>':'')+'<form id="media-form" class="stack"><label class="label">Choose file<input name="media" type="file" accept="image/png,image/jpeg,image/webp,application/pdf" required></label><button class="secondary" type="submit">Upload to draft</button></form></section>':'')+(id&&adminData.canPublish?'<section class="learn-publish"><h3>Owner review</h3><p class="small muted">Confirm permission to publish, accuracy, child-appropriate content, and source attribution before publishing.</p><div class="row"><button class="primary" data-action="publish">Publish saved draft</button>'+(editing.published?'<button class="danger" data-action="unpublish">Unpublish</button>':'')+'</div></section>':'')+'</section></div>';
+ app.setAttribute('aria-busy','false');dirty=false;$('draft-form').addEventListener('input',()=>{dirty=true;});
+}
+async function refreshAdmin(id){adminData=await api('/admin/learning');editing=id?await api('/admin/learning/lesson/'+id):null;renderAdmin();}
+function ensureSaved(){if(dirty)throw Error('Save your draft edits before this action.');}
+function formLesson(form){const f=new FormData(form),get=k=>String(f.get(k)||''),out={title:get('title'),category:get('category'),audience:get('audience'),week:Number(get('week')),minutes:Number(get('minutes')),summary:get('summary'),body:get('body'),verse:get('verse'),transliteration:get('transliteration'),practice:get('practice'),sourceName:get('sourceName'),sourceUrl:get('sourceUrl')};if(editing){out.id=editing.id;out.version=editing.version;}if(get('question').trim()||get('options').trim()){out.quiz={question:get('question'),options:get('options').split('\n').map(s=>s.trim()).filter(Boolean),answer:Number(get('answer'))-1,explanation:get('explanation')};}return out;}
+async function adminAction(action){
+ if(action==='new'){if(dirty&&!confirm('Discard unsaved draft changes?'))return;editing=null;renderAdmin();return;}
+ if(action==='drive-list'){const result=await api('/admin/learning/drive');$('drive-results').innerHTML='<p class="small muted">'+result.files.length+' importable files'+(result.truncated?' (limited listing)':'')+'</p><ul class="list">'+result.files.map(f=>'<li><p class="small muted">'+esc(f.path)+esc(f.name)+'</p><button class="quiet" data-import="'+esc(f.id)+'">Import as draft</button></li>').join('')+'</ul>';return;}
+ ensureSaved();if(!editing)return;
+ if(action==='publish'||action==='unpublish'){if(!confirm(action==='publish'?'Publish this saved draft publicly?':'Remove the live lesson from the public library?'))return;}
+ const command=action==='remove-media'?'removeMedia':action;
+ const result=await api('/admin/learning',{action:command,id:editing.id,version:editing.version});await refreshAdmin(result.id);notify(command==='publish'?'Published.':command==='unpublish'?'Unpublished.':'Draft attachment removed.');
+}
+app.addEventListener('click',async ev=>{
+ const b=ev.target.closest('button');if(!b||busy)return;
+ const action=b.dataset.action,open=b.dataset.open,edit=b.dataset.edit,importId=b.dataset.import;
+ if(!action&&!open&&!edit&&!importId)return;busy=true;b.disabled=true;
+ try{
+  if(open)await openLesson(open);
+  else if(edit){if(!dirty||confirm('Discard unsaved draft changes?')){editing=await api('/admin/learning/lesson/'+edit);renderAdmin();notify('');}}
+  else if(importId){ensureSaved();const result=await api('/admin/learning',{action:'importDrive',fileId:importId});await refreshAdmin(result.id);notify('Imported as a private draft. Review before publishing.');}
+  else if(admin)await adminAction(action);
+  else if(action==='back')renderCatalog();
+  else if(action==='memorize'){$('memorize').hidden=!$('memorize').hidden;paintLine();}
+  else if(action==='line-prev'){lineIndex=Math.max(0,lineIndex-1);hideLine=false;paintLine();}
+  else if(action==='line-next'){lineIndex=Math.min(active.verse.split('\n').filter(Boolean).length-1,lineIndex+1);hideLine=false;paintLine();}
+  else if(action==='line-toggle'){hideLine=!hideLine;paintLine();}
+ }catch(e){notify(e.message);}finally{busy=false;if(b.isConnected&&!['line-prev','line-next'].includes(action))b.disabled=false;}
+});
+app.addEventListener('submit',async ev=>{
+ ev.preventDefault();if(busy)return;busy=true;const form=ev.target,button=form.querySelector('button[type="submit"]');if(button)button.disabled=true;notify('');
+ try{
+  if(form.id==='complete-form')await finishLesson(form);
+  else if(form.id==='draft-form'){const result=await api('/admin/learning',{action:'save',lesson:formLesson(form)});await refreshAdmin(result.id);notify('Draft saved.');}
+  else if(form.id==='media-form'){ensureSaved();const file=new FormData(form).get('media');if(!file||!file.size||file.size>6*1024*1024)throw Error('Choose a file up to 6 MB.');const result=await api('/admin/learning/media/'+editing.id+'?version='+editing.version,file,true);await refreshAdmin(result.id);notify('File attached to private draft.');}
+ }catch(e){notify(e.message);}finally{busy=false;if(button?.isConnected)button.disabled=false;}
+});
+window.addEventListener('beforeunload',ev=>{if(admin&&dirty){ev.preventDefault();ev.returnValue='';}});
+(async()=>{
+ try{
+  const data=await api('/learning');profile=data;catalog=data.catalog;progress=data.progress;
+  if(profile.signedIn){$('header-greeting').textContent='Hari Om'+(profile.name?', '+profile.name:'')+' 🙏';$('header-greeting').hidden=false;}
+  document.querySelectorAll('.learn-tabs a').forEach(a=>{if(a.getAttribute('href')===route)a.setAttribute('aria-current','page');});
+  if(admin){document.querySelector('.learn-tabs').hidden=true;document.title='Content Manager | Sanatan Games';await refreshAdmin();}
+  else renderCatalog();
+ }catch(e){app.innerHTML=heading(admin?'Organizer sign-in required':'Learning is unavailable',e.message)+(admin?'<p><a href="/admin">Open organizer sign-in</a></p>':'<p><a href="/">Return home</a></p>');app.setAttribute('aria-busy','false');}
+})();
