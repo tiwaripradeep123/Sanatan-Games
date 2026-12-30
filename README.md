@@ -92,3 +92,7 @@ Practice sessions, XP events and preferences use the existing persistent state f
 ## v0.7.2 — Owner-managed administrators
 
 Configure `GOOGLE_ADMIN_OWNER_IDENTITY` with the verified Supabase UUID and Google provider subject separated by a colon, and `GOOGLE_ADMIN_OWNER_EMAIL` with its display email. Only this pinned Google identity, with a valid organizer session, can open Manage administrators on `/admin`. The owner can add a Gmail address, share the ordinary organizer link, track pending or active enrollment and revoke invited Google access. Enrollment requires verified Google UserInfo matching the invited email and immutable Google subject. Invitations and identity pins persist in the existing state file. The owner and separately configured identity pins cannot be removed through this panel. Access-code authorization is separate; keep the code private. No invitation email is automatically sent. No new database migration is required.
+
+## v0.7.4 — Trusted custom domains
+
+`APP_ORIGIN` remains the canonical OAuth callback origin. `APP_ALLOWED_ORIGINS` optionally lists additional exact, comma-separated first-party origins (HTTPS in production), for example `https://sanatan.games,https://sanatan-games-production.up.railway.app`. Browser POST requests from other origins remain rejected. This allows practice, game, and organizer writes on a verified custom domain without requiring a simultaneous OAuth configuration migration.
