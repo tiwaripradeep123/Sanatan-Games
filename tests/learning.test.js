@@ -2,7 +2,7 @@
 const test=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),os=require('node:os'),path=require('node:path'),vm=require('node:vm');
 const {createHash,generateKeyPairSync}=require('node:crypto');
 const {createLearning,validate,mediaType}=require('../lib/learning');
-const {createDriveImporter}=require('../lib/learning-drive');
+const {createDriveImporter,parseFolder}=require('../lib/learning-drive');
 const {createRewards}=require('../lib/rewards');
 const {createApp}=require('../server');
 const lesson={title:'A new lesson',category:'story',audience:'kids',week:2,minutes:3,body:'A helpful story.',summary:'A story',quiz:{question:'Choose the correct option',options:['Yes','No'],answer:0,explanation:'Correct'}};
@@ -36,6 +36,7 @@ test('learning XP is isolated, idempotent and added to existing game and practic
  assert.equal(r.completeLearning('a',{id:'karadarshanam',title:'Morning prayer',category:'shloka'},t+6000).earnedXp,0);
  const progress=r.progress('a',[{points:100}],t+7000);assert.equal(progress.xp,135);assert.equal(progress.practice.xp,20);assert.equal(progress.practice.sessions,1);assert.equal(progress.games.xp,100);assert.equal(progress.learning.count,1);assert.equal(progress.learning.xp,15);assert.equal(r.progress('b').xp,0);assert.equal(r.hasProgress('a'),true);
 });
+test('coloring folder settings accept only Drive folder IDs and links',()=>{const id='root-folder-123456';assert.equal(parseFolder(id),id);assert.equal(parseFolder('https://drive.google.com/drive/folders/'+id+'?usp=sharing'),id);assert.equal(parseFolder(''), '');for(const bad of ['https://example.com/drive/folders/'+id,'https://drive.google.com/file/d/'+id,'https://drive.google.com.evil/drive/folders/'+id,'https://drive.google.com/drive/folders/a','https://drive.google.com:8443/drive/folders/'+id])assert.throws(()=>parseFolder(bad),{status:400});});
 test('Drive import stays within configured folder, defaults off, and does not fetch arbitrary URLs',async()=>{
  assert.deepEqual(await createDriveImporter({}).list(),{configured:false,files:[],truncated:false});
  const root='root-folder-123456',file='image-file-123456',outside='outside-file-123456';
@@ -63,18 +64,28 @@ test('learning HTTP routes enforce editor and owner privileges while preserving 
  const owner=seed(1,ownerId,ownerKey),editor=seed(2,editorId,editorKey),host=seed(3,null,null,true);
  async function req(route,cookie,body,raw=false){const headers={};if(cookie)headers.cookie=cookie;if(body!==undefined)headers['Content-Type']=raw?'application/octet-stream':'application/json';return fetch(base+route,{headers,...(body===undefined?{}:{method:'POST',body:raw?body:JSON.stringify(body)})});}
  for(const route of ['/','/admin','/practice/box-breathing','/journey','/learn','/learn/shlokas','/learn/kids','/learn/coloring','/learn/daily','/admin/content','/learning.js','/learning.css'])assert.equal((await req(route)).status,200,route);
+ const root='coloring-folder-123456';
+ assert.equal((await req('/api/admin/learning',editor,{action:'setColoringFolder',folder:root})).status,403);
+ assert.equal((await req('/api/admin/learning',owner,{action:'setColoringFolder',folder:'https://evil.example/folder'})).status,400);
+ const configured=await(await req('/api/admin/learning',owner,{action:'setColoringFolder',folder:'https://drive.google.com/drive/folders/'+root})).json();assert.equal(configured.folderId,root);assert.equal(configured.configured,false);
+ assert.equal(store.state.coloringDriveFolderId,root);
+ assert.equal((await req('/api/admin/learning/coloring-drive',owner)).status,200);
+ assert.equal((await req('/api/admin/learning/coloring-drive')).status,401);
+ assert.equal((await req('/api/admin/learning',owner,{action:'importColoringDrive',fileId:'test-file-123456'})).status,503);
  const emptyPrintables=await req('/api/printables');assert.equal(emptyPrintables.status,200);assert.deepEqual(await emptyPrintables.json(),{items:[]});assert.equal(emptyPrintables.headers.get('set-cookie'),null);
  let sheet=await(await req('/api/admin/learning',editor,{action:'save',lesson:{title:'Coloring test',category:'coloring',audience:'kids',summary:'Test only',body:'Example',sourceUrl:'https://drive.google.com/open?id=private'}})).json();
  assert.equal((await req('/api/admin/learning',owner,{action:'publish',id:sheet.id,version:sheet.version})).status,400);
  sheet=await(await req('/api/admin/learning/media/'+sheet.id+'?version='+sheet.version,editor,png,true)).json();
  assert.deepEqual((await(await req('/api/printables')).json()).items,[]);
- assert.equal((await req('/api/learning/media/'+sheet.id)).status,404);
+ assert.equal((await req('/api/learning/media/'+sheet.id)).status,404);assert.equal((await req('/api/printables/'+sheet.id)).status,404);assert.equal((await req('/learn/coloring/'+sheet.id)).status,404);
  sheet=await(await req('/api/admin/learning',owner,{action:'publish',id:sheet.id,version:sheet.version})).json();
  const printable=(await(await req('/api/printables')).json()).items[0];assert.equal(printable.title,'Coloring test');assert.equal(printable.sourceUrl,undefined);assert.equal(printable.media.type,'image/png');
+ const individual=await req('/api/printables/'+sheet.id);assert.equal(individual.status,200);assert.deepEqual(await individual.json(),printable);assert.equal(individual.headers.get('set-cookie'),null);
+ const individualPage=await req('/learn/coloring/'+sheet.id);assert.equal(individualPage.status,200);assert.match(await individualPage.text(),/<title>Coloring test \| Sanatan Games<\/title>/);
  const download=await req(printable.media.url+'?download=1');assert.equal(download.status,200);assert.match(download.headers.get('content-disposition'),/^attachment/);assert.deepEqual(Buffer.from(await download.arrayBuffer()),png);
  assert.equal((await req('/api/admin/learning',owner,{action:'unpublish',id:sheet.id,version:sheet.version})).status,200);
  assert.deepEqual((await(await req('/api/printables')).json()).items,[]);
- assert.equal((await req('/api/learning/media/'+sheet.id)).status,404);
+ assert.equal((await req('/api/learning/media/'+sheet.id)).status,404);assert.equal((await req('/api/printables/'+sheet.id)).status,404);assert.equal((await req('/learn/coloring/'+sheet.id)).status,404);
  const guestResponse=await req('/api/learning'),guest=guestResponse.headers.get('set-cookie').split(';')[0],data=await guestResponse.json();assert.equal(data.catalog.length,9);assert.equal(data.progress.xp,0);
  assert.equal((await req('/api/admin/learning',guest)).status,403);assert.equal((await req('/api/admin/learning',host)).status,403);
  const adminData=await(await req('/api/admin/learning',editor)).json();assert.equal(adminData.canPublish,false);
