@@ -24,14 +24,15 @@ test('existing account recovery preserves guest progress and never grants guest 
  const guestCookie='sg_session='+token;
  let r=await req('/auth/google?return=content',guestCookie);assert.equal(r.status,303);
  assert.equal(new URL(r.headers.get('location')).searchParams.get('prompt'),'select_account');
- r=await req('/auth/callback?code=first',guestCookie);assert.equal(r.status,303);let next=new URL(r.headers.get('location'),base);assert.equal(next.pathname,'/admin/content');assert.equal(next.searchParams.get('authRecovery'),'existing');assert.equal(state.tokens[key],guest);
+ r=await req('/auth/callback?code=first',guestCookie);assert.equal(r.status,303);const next=new URL(r.headers.get('location'),base);assert.equal(next.pathname,'/admin/content');assert.match(next.searchParams.get('authNotice'),/Guest progress remains separate/);assert.equal(state.tokens[key],guest);
  assert.equal((await req('/api/admin/learning',guestCookie)).status,403);
- await req('/auth/google?return=content&existing=1',guestCookie);
- r=await req('/auth/callback?code=retry',guestCookie);assert.equal(r.status,303);assert.equal(r.headers.get('location'),'/admin/content');
  const cookies=r.headers.getSetCookie();const session=cookies.find(c=>c.startsWith('sg_session=')).split(';')[0],resume=cookies.find(c=>c.startsWith('sg_guest_resume=')).split(';')[0];
  assert.equal(resume,'sg_guest_resume='+token);assert.equal(state.tokens[key],guest);assert.equal(state.adminSessions[key],undefined);assert.equal(state.profiles[guest].googleId,undefined);assert.equal(state.activityPreferences[guest].inhale,4);
  const me=await(await req('/api/me',session)).json();assert.equal(me.signedIn,true);assert.equal(me.canManageAdmins,true);
  assert.equal((await req('/api/admin/learning',session)).status,200);
+ assert.equal((await req('/auth/google?return=%2Flearn%2Fkids',session)).headers.get('location'),'/learn/kids');
+ assert.equal((await req('/auth/google?return=https%3A%2F%2Fevil.example',session)).headers.get('location'),'/');
+ assert.equal((await req('/auth/callback?code=duplicate',session)).headers.get('location'),'/account');
  r=await req('/api/auth/logout',session+'; '+resume,true);assert.equal(r.status,200);assert.ok(r.headers.getSetCookie().some(c=>c.startsWith(guestCookie+';')));assert.ok(r.headers.getSetCookie().some(c=>c.startsWith('sg_guest_resume=;')));
  const guestMe=await(await req('/api/me',guestCookie)).json();assert.equal(guestMe.signedIn,false);assert.equal(guestMe.isAdmin,false);assert.equal((await req('/api/admin/learning',guestCookie)).status,403);
  assert.equal(state.profiles[account].googleId,uid);assert.equal(state.activityPreferences[guest].inhale,4);
