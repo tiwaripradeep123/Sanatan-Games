@@ -62,7 +62,19 @@ test('learning HTTP routes enforce editor and owner privileges while preserving 
  function seed(n,id,identity,host=false){const token=String(n).repeat(64),key=createHash('sha256').update(token).digest('hex'),pid='profile-'+n;state.profiles[pid]={id:pid,name:'Test',googleId:id};state.tokens[key]=pid;state.sessionExpiry[key]=now+60000;if(identity)state.googleAdminSessions[key]={identity,expires:now+60000};if(host)state.adminSessions[key]=now+60000;return 'sg_session='+token;}
  const owner=seed(1,ownerId,ownerKey),editor=seed(2,editorId,editorKey),host=seed(3,null,null,true);
  async function req(route,cookie,body,raw=false){const headers={};if(cookie)headers.cookie=cookie;if(body!==undefined)headers['Content-Type']=raw?'application/octet-stream':'application/json';return fetch(base+route,{headers,...(body===undefined?{}:{method:'POST',body:raw?body:JSON.stringify(body)})});}
- for(const route of ['/','/admin','/practice/box-breathing','/journey','/learn','/learn/shlokas','/learn/kids','/learn/daily','/admin/content','/learning.js','/learning.css'])assert.equal((await req(route)).status,200,route);
+ for(const route of ['/','/admin','/practice/box-breathing','/journey','/learn','/learn/shlokas','/learn/kids','/learn/coloring','/learn/daily','/admin/content','/learning.js','/learning.css'])assert.equal((await req(route)).status,200,route);
+ const emptyPrintables=await req('/api/printables');assert.equal(emptyPrintables.status,200);assert.deepEqual(await emptyPrintables.json(),{items:[]});assert.equal(emptyPrintables.headers.get('set-cookie'),null);
+ let sheet=await(await req('/api/admin/learning',editor,{action:'save',lesson:{title:'Coloring test',category:'coloring',audience:'kids',summary:'Test only',body:'Example',sourceUrl:'https://drive.google.com/open?id=private'}})).json();
+ assert.equal((await req('/api/admin/learning',owner,{action:'publish',id:sheet.id,version:sheet.version})).status,400);
+ sheet=await(await req('/api/admin/learning/media/'+sheet.id+'?version='+sheet.version,editor,png,true)).json();
+ assert.deepEqual((await(await req('/api/printables')).json()).items,[]);
+ assert.equal((await req('/api/learning/media/'+sheet.id)).status,404);
+ sheet=await(await req('/api/admin/learning',owner,{action:'publish',id:sheet.id,version:sheet.version})).json();
+ const printable=(await(await req('/api/printables')).json()).items[0];assert.equal(printable.title,'Coloring test');assert.equal(printable.sourceUrl,undefined);assert.equal(printable.media.type,'image/png');
+ const download=await req(printable.media.url+'?download=1');assert.equal(download.status,200);assert.match(download.headers.get('content-disposition'),/^attachment/);assert.deepEqual(Buffer.from(await download.arrayBuffer()),png);
+ assert.equal((await req('/api/admin/learning',owner,{action:'unpublish',id:sheet.id,version:sheet.version})).status,200);
+ assert.deepEqual((await(await req('/api/printables')).json()).items,[]);
+ assert.equal((await req('/api/learning/media/'+sheet.id)).status,404);
  const guestResponse=await req('/api/learning'),guest=guestResponse.headers.get('set-cookie').split(';')[0],data=await guestResponse.json();assert.equal(data.catalog.length,9);assert.equal(data.progress.xp,0);
  assert.equal((await req('/api/admin/learning',guest)).status,403);assert.equal((await req('/api/admin/learning',host)).status,403);
  const adminData=await(await req('/api/admin/learning',editor)).json();assert.equal(adminData.canPublish,false);
