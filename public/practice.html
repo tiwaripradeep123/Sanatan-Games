@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#102c29"><meta name="description" content="Practice gentle box breathing and track your Sanatan Games journey."><title>Box Breathing | Sanatan Games</title><link rel="stylesheet" href="/style.css"><link rel="stylesheet" href="/practice.css"><script src="/practice.js" defer></script></head>
+<body class="practice-page"><header class="site-header practice-header"><a class="brand" href="/"><span class="om" aria-hidden="true">ॐ</span><span>Sanatan Games<small>PLAY · LEARN · PRACTICE · GROW</small></span></a><nav aria-label="Main navigation"><a href="/">Home</a><a href="/practice/box-breathing" id="practice-link">Practice</a><a href="/journey" id="journey-link">My Journey</a></nav></header>
+<main id="practice-main">
+<section id="breathing" hidden>
+ <div class="practice-intro"><p class="eyebrow">PRACTICE · MINDFUL MOMENTS</p><h1>Box Breathing</h1><p>A moment for yourself. Follow the gentle rhythm, at your own pace.</p></div>
+ <div class="practice-grid">
+ <section class="breath-stage" aria-labelledby="phase-title">
+  <div class="stage-top"><span>ॐ &nbsp; FIND YOUR RHYTHM</span><span id="round-counter">Round 1 of 5</span></div>
+  <svg id="breath-art" viewBox="0 0 320 280" role="img" aria-label="A golden lotus expands as you inhale and contracts as you exhale"><defs><radialGradient id="glow"><stop offset="0%" stop-color="#e7c27a" stop-opacity=".45"/><stop offset="100%" stop-color="#e7c27a" stop-opacity="0"/></radialGradient></defs>
+  <rect x="45" y="25" width="230" height="230" rx="42" fill="none" stroke="#779d8c" stroke-opacity=".36" stroke-dasharray="3 7"/><rect id="box-track" x="45" y="25" width="230" height="230" rx="42" fill="none" stroke="#d8bb81" stroke-width="2.5" pathLength="100" stroke-dasharray="0 100"/>
+  <circle id="aura" cx="160" cy="140" r="74" fill="url(#glow)"/>
+  <g id="lotus" transform="translate(160 140) scale(.55)"><g id="petals"></g><circle r="42" fill="#214943" stroke="#d8bb81"/><text x="0" y="14" text-anchor="middle" font-size="42" font-family="serif" fill="#f1d69e">ॐ</text></g>
+  </svg>
+  <h2 id="phase-title" aria-live="polite">Breathe gently</h2><p id="phase-detail">Ready when you are</p><div id="phase-seconds" aria-hidden="true">5</div>
+  <div id="round-dots" class="round-dots" aria-hidden="true"></div>
+  <progress id="session-progress" max="100" value="0" aria-label="Session progress"></progress>
+  <div class="breath-controls"><button id="start" class="primary" disabled>Start breathing</button><button id="pause" class="secondary" hidden>Pause</button><button id="stop" class="quiet" hidden>Stop</button></div>
+  <p id="session-status" role="status"></p>
+  <div id="completion" hidden><h3>Practice complete! 🪷</h3><p id="completion-text"></p><a href="/journey">View my journey</a></div>
+ </section>
+ <section class="card practice-settings"><h2>Your rhythm</h2><p class="muted small">Choose a preset or customize each phase.</p><div class="preset-row"><button class="secondary" id="default-preset">Default · 5s</button><button class="secondary" id="gentle-preset">Gentle · 4s</button></div>
+ <form id="settings-form">
+ <fieldset id="timing-fields" disabled><legend class="sr-only">Breathing settings</legend>
+ <label for="inhale">Inhale <output id="inhale-value">5s</output></label><input id="inhale" type="range" min="2" max="6" value="5">
+ <label for="holdFull">Hold after inhale <output id="holdFull-value">5s</output></label><input id="holdFull" type="range" min="0" max="6" value="5">
+ <label for="exhale">Exhale <output id="exhale-value">5s</output></label><input id="exhale" type="range" min="2" max="6" value="5">
+ <label for="holdEmpty">Hold after exhale <output id="holdEmpty-value">5s</output></label><input id="holdEmpty" type="range" min="0" max="6" value="5">
+ <label for="rounds">Rounds <output id="rounds-value">5</output></label><input id="rounds" type="range" min="1" max="15" value="5">
+ </fieldset></form>
+ <div class="practice-options"><label><input type="checkbox" id="sound"> Soft sound cues</label><label><input type="checkbox" id="motion"> Reduced motion</label></div>
+ <div class="practice-summary"><div><span>Session duration</span><strong id="duration">1m 40s</strong></div><div><span>Daily reward</span><strong id="reward">+20 XP</strong></div></div>
+ <p class="small muted" id="reward-note">Earn XP for your first completed session each UTC day. Practice as often as you like.</p>
+ </section></div>
+ <section class="card practice-note"><h2>Keep it comfortable</h2><p>Breathe naturally and gently. Shorten or skip the holds if they feel uncomfortable. Stop and return to normal breathing if you feel dizzy or short of breath. This is a relaxation activity, not a medical treatment or a breathing test. There is no reward for holding longer.</p><p class="small muted">Children should practice with a trusted adult. Never practice while driving, swimming or doing anything that requires your full attention.</p></section>
+ </section>
+ <section id="journey" hidden><div class="practice-intro"><p class="eyebrow">GROW · YOUR PERSONAL PROGRESS</p><h1>My Sanatan Journey</h1><p>Rooted in tradition. Growing every day.</p></div>
+ <div id="journey-content" aria-busy="true"><p>Loading your journey…</p></div></section>
+ <p id="page-status" role="status"></p>
+</main><footer>Play · Learn · Practice · Grow &nbsp; | &nbsp; Free for everyone</footer></body></html>
