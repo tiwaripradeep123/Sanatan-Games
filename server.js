@@ -2,7 +2,7 @@ const http=require('node:http'),fs=require('node:fs'),path=require('node:path');
 const {randomBytes,randomUUID,randomInt,createHash,timingSafeEqual}=require('node:crypto');
 const {createStore}=require('./lib/store'),{createArchive}=require('./lib/archive'),{qrSvg}=require('./lib/qr');
 const {createRewards}=require('./lib/rewards');
-const {createMoksha}=require('./lib/moksha');
+const {createMoksha,board:mokshaBoard}=require('./lib/moksha');
 const {renderShell}=require('./lib/site-shell');
 const {createTelemetry}=require('./lib/telemetry');
 const {createLearning,MAX_MEDIA,mediaType}=require('./lib/learning');
@@ -89,7 +89,7 @@ function createApp(env=process.env){
  if(['/auth/google','/auth/callback','/api/auth/logout'].includes(pathname)||(googleEnabled&&method==='GET'&&pathname==='/'&&(u.searchParams.has('code')||u.searchParams.has('error'))))return await handleAuth(req,res,u);
  if(method==='GET'&&pathname==='/api/health')return json(res,200,{ok:true,version:'0.10.0',games:[...Object.keys(games),'moksha-patam'],practices:['box-breathing','alternate-nostril'],archiveEnabled:archive.enabled,googleEnabled});
  if(pathname==='/api/moksha'&&(method==='GET'||method==='POST')){
-  if(method==='GET'){const p=user(req,res,true);return json(res,200,{rooms:moksha.list(p.id),signedIn:p.signedIn,displayName:p.displayName,googleEnabled});}
+  if(method==='GET'){const p=user(req,res,true);return json(res,200,{rooms:moksha.list(p.id),boards:Object.fromEntries([36,64,100].map(n=>[n,mokshaBoard(n)])),signedIn:p.signedIn,displayName:p.displayName,googleEnabled});}
   const p=user(req,res),b=await body(req);if(state.tokens[p.sessionKey]!==p.id||state.sessionExpiry[p.sessionKey]&&state.sessionExpiry[p.sessionKey]<=Date.now())throw fail(401,'Session changed.');
   if(b.action==='join'){limit('moksha-join:'+p.id,12);limit('moksha-join-global',300);if(!/^\d{6}$/.test(String(b.code)))throw fail(400,'Enter a six-digit room code.');return json(res,200,moksha.join(p,String(b.code),b.name));}
   if(b.action==='create'){limit('moksha-create:'+p.id,8);limit('moksha-create-global',120);return json(res,201,moksha.create(p,b));}
