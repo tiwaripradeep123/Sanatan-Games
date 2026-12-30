@@ -9,7 +9,7 @@ permissions:
 jobs:
   tests:
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 12
     steps:
       - name: Checkout exact commit with matching Git object format
         shell: bash
@@ -35,3 +35,10 @@ jobs:
           node-version: '22'
       - run: node --check server.js && node --check public/app.js && node --check public/learning.js && node --check public/practice.js && node --check public/community.js && node --check public/nav.js && node --check public/telemetry.js
       - run: npm test
+
+      - name: Install pinned browser test dependencies (CI only)
+        run: npm install --no-save --package-lock=false --ignore-scripts playwright@1.66.1 axe-core@4.14.1
+      - name: Install Chromium
+        run: npx playwright install --with-deps chromium
+      - name: Browser and accessibility smoke tests
+        run: node tests/browser-accessibility.cjs
