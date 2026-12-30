@@ -55,7 +55,7 @@ test('HTTP routes preserve old practice, require consent and protect analytics w
  const progress=await(await req('/api/journey',guest)).json();assert.equal(progress.alternate.sessions,1);assert.equal(progress.practice.sessions,0);
 });
 test('logo is contained across breakpoints, no duplicate header text, and new practice controls parse',()=>{
- for(const file of ['index.html','practice.html','learning.html','community.html']){const html=fs.readFileSync(path.join(__dirname,'../public',file),'utf8');assert.match(html,/src="\/brand.webp" alt="Sanatan.games — Play · Learn · Grow"/);assert.doesNotMatch(html,/class="brand-name"/);}
+ for(const file of ['index.html','practice.html','learning.html','community.html']){const html=require('../lib/site-shell').renderShell(fs.readFileSync(path.join(__dirname,'../public',file),'utf8'));assert.match(html,/src="\/brand.webp" alt="Sanatan.games — Play · Learn · Grow"/);assert.doesNotMatch(html,/class="brand-name"/);}
  const css=fs.readFileSync(path.join(__dirname,'../public/brand.css'),'utf8');assert.match(css,/object-fit:contain;transform:none/);assert.match(css,/overflow:visible;border-radius:0/);
  for(const file of ['practice.js','community.js','telemetry.js','nav.js'])new vm.Script(fs.readFileSync(path.join(__dirname,'../public',file),'utf8'));
  const html=fs.readFileSync(path.join(__dirname,'../public/practice.html'),'utf8');for(const id of ['mute-toggle','night-toggle','nostril-guide','alternate-instructions'])assert.match(html,new RegExp('id="'+id+'"'));
