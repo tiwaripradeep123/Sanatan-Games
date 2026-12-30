@@ -15,7 +15,7 @@ function createApp(env=process.env){
  for(const raw of String(env.APP_ALLOWED_ORIGINS||'').split(',')){
   const value=raw.trim().replace(/\/$/,'');if(!value)continue;
   let parsed;try{parsed=new URL(value);}catch{throw Error('Invalid APP_ALLOWED_ORIGINS entry');}
-  if(parsed.origin!==value||!['https:','http:'].includes(parsed.protocol)||(production&&parsed.protocol!=='https:'))throw Error('APP_ALLOWED_ORIGINS must contain exact trusted origins');
+  if(value.includes('*')||parsed.origin!==value||!['https:','http:'].includes(parsed.protocol)||(production&&parsed.protocol!=='https:'))throw Error('APP_ALLOWED_ORIGINS must contain exact trusted origins');
   allowedOrigins.add(value);
  }
  const maxPlayers=Math.max(1,Math.min(1000,Number(env.MAX_PLAYERS)||300));const store=createStore(env.DATA_DIR||path.join(__dirname,'data')),state=store.state,archive=createArchive(store,env);const clients=new Map(),rate=new Map(),rewards=createRewards(store);
