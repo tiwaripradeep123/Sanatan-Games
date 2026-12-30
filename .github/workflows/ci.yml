@@ -1,0 +1,37 @@
+name: Sanatan Games CI
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main, feature/sanatan-learning-library]
+permissions:
+  contents: read
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Checkout exact commit with matching Git object format
+        shell: bash
+        env:
+          EXPECTED_SHA: ${{ github.sha }}
+          SOURCE_REF: ${{ github.ref }}
+          SOURCE_REPO: ${{ github.repository }}
+          SERVER_URL: ${{ github.server_url }}
+        run: |
+          set -euo pipefail
+          case "${#EXPECTED_SHA}" in
+            64) format=sha256 ;;
+            40) format=sha1 ;;
+            *) echo "Unexpected Git object ID"; exit 1 ;;
+          esac
+          git init --object-format="$format" .
+          git remote add origin "$SERVER_URL/$SOURCE_REPO.git"
+          git fetch --no-tags --depth=1 origin "$SOURCE_REF"
+          git checkout --detach FETCH_HEAD
+          test "$(git rev-parse HEAD)" = "$EXPECTED_SHA"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --check server.js && node --check public/app.js && node --check public/learning.js && node --check public/practice.js
+      - run: npm test
