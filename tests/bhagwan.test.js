@@ -1,8 +1,13 @@
 'use strict';
 const test=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),os=require('node:os'),path=require('node:path'),crypto=require('node:crypto');
 const {createBhagwan,BANK}=require('../lib/bhagwan');
+const {ART,FILES}=require('../lib/clue-art');
 const {createApp}=require('../server');
 test('question bank has unique answers, four choices and 2–4 visual clues',()=>{assert.equal(new Set(BANK.map(q=>q[0])).size,BANK.length);for(const [answer,clues,wrong,lesson] of BANK){assert.ok(clues.length>=2&&clues.length<=4);assert.equal(new Set([answer,...wrong]).size,4);assert.ok(lesson.length>20);}});
+test('every clue has its own credited picture on disk and no picture is unused',()=>{
+ const used=new Set();for(const [,clues] of BANK){assert.equal(new Set(clues.map(c=>c[0])).size,clues.length);for(const [picture] of clues){assert.ok(ART[picture],picture);used.add(picture+'.webp');}}
+ assert.deepEqual([...used].sort(),[...FILES].sort());assert.deepEqual(fs.readdirSync(path.join(__dirname,'../public/clues')).sort(),[...FILES].sort());
+});
 test('shared room: login gate, guest and late join, private locked answers, server scoring, timeout, replay and reconnect',()=>{
  let time=1000,code=100000;const store={state:{rooms:{},mokshaRooms:{}},save(){}};
  const g=createBhagwan(store,{now:()=>time,rng:(min,max)=>min===100000?code++:max-1,capacity:3});
@@ -15,10 +20,10 @@ test('shared room: login gate, guest and late join, private locked answers, serv
  g.action(guest,c,{action:'answer',round:1,option:correct});
  assert.equal(g.view(host.id,c).myAnswer,null);assert.equal(g.view(host.id,c).leaderboard.find(p=>p.name==='Guest').score,0);
  assert.throws(()=>g.action(guest,c,{action:'answer',round:1,option:correct}),{status:409});assert.throws(()=>g.action(late,c,{action:'answer',round:1,option:9}),{status:400});
- time+=20000;r=g.view(guest.id,c);assert.equal(r.status,'reveal');assert.equal(r.correct,correct);assert.equal(r.score,100);assert.equal(g.view(guest.id,c).score,100);
+ time+=20000;r=g.view(guest.id,c);assert.equal(r.status,'reveal');assert.equal(r.timedOut,true);assert.equal(r.seconds,20);assert.equal(g.view(late.id,c).correct,correct,'everyone sees the same reveal');assert.equal(r.correct,correct);assert.equal(r.score,100);assert.equal(g.view(guest.id,c).score,100);
  assert.throws(()=>g.action(guest,c,{action:'answer',round:1,option:correct}),{status:409});assert.equal(g.join(guest,c,'Different').score,100);
  r=g.action(host,c,{action:'next',round:1});assert.equal(r.round,2);assert.equal(r.myAnswer,null);assert.throws(()=>g.action(guest,c,{action:'answer',round:1,option:0}),{status:409});
- for(let i=2;i<=5;i++){g.action(host,c,{action:'reveal',round:i});r=g.action(host,c,{action:'next',round:i});}
+ for(let i=2;i<=5;i++){assert.equal(g.action(host,c,{action:'reveal',round:i}).timedOut,false);r=g.action(host,c,{action:'next',round:i});}
  assert.equal(r.status,'finished');assert.equal(g.view(guest.id,c).score,100);
  const next=g.action(host,c,{action:'replay',round:5,revision:r.revision});assert.notEqual(next.code,c);assert.equal(next.status,'lobby');assert.equal(g.view(guest.id,c).rematchCode,next.code);
  const recovered=createBhagwan(store,{now:()=>time});assert.equal(recovered.view(guest.id,c).score,100);
@@ -38,6 +43,7 @@ test('HTTP quiz routes use existing sessions, same-origin writes, QR and explici
  const created=await post('/api/bhagwan',host,{action:'create',total:5,seconds:20});assert.equal(created.status,201);const r=await created.json(),url='/api/bhagwan/'+r.code;
  const page=await fetch(base+'/play/guess-the-bhagwan?join='+r.code);assert.equal(page.status,200);assert.match(await page.text(),/Guess the Bhagwan/);
  const qr=await get(url+'/qr',host);assert.equal(qr.status,200);assert.match(await qr.text(),/<svg/);
+ const picture=await fetch(base+'/clues/sun.webp');assert.equal(picture.status,200);assert.equal(picture.headers.get('content-type'),'image/webp');assert.equal((await fetch(base+'/clues/missing.webp')).status,404);
  assert.equal((await get(url,outsider)).status,404);assert.equal((await post('/api/bhagwan',guest,{action:'join',code:r.code,name:'Guest'})).status,200);
  assert.equal((await post(url,host,{action:'start',round:1})).status,200);const live=await (await get(url,guest)).json();assert.equal(live.options.length,4);assert.equal(live.correct,null);
  assert.ok((await (await fetch(base+'/api/health')).json()).games.includes('guess-the-bhagwan'));
