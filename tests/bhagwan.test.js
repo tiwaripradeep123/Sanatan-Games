@@ -33,6 +33,7 @@ test('HTTP quiz routes use existing sessions, same-origin writes, QR and explici
  const get=(url,cookie)=>fetch(base+url,{headers:{cookie}});
  assert.equal((await post('/api/bhagwan',guest,{action:'create'})).status,401);
  const token=host.split('=')[1],key=crypto.createHash('sha256').update(token).digest('hex');store.state.profiles[store.state.tokens[key]].googleId='test-google-identity';
+ assert.equal((await post('/api/bhagwan',host,{action:'create',total:5,seconds:20})).status,403,'an account that has not confirmed its age cannot host');store.state.profiles[store.state.tokens[key]].adultConfirmedAt='2026-12-31';
  assert.equal((await post('/api/bhagwan',host,{action:'create'},'https://evil.example')).status,403);
  const created=await post('/api/bhagwan',host,{action:'create',total:5,seconds:20});assert.equal(created.status,201);const r=await created.json(),url='/api/bhagwan/'+r.code;
  const page=await fetch(base+'/play/guess-the-bhagwan?join='+r.code);assert.equal(page.status,200);assert.match(await page.text(),/Guess the Bhagwan/);

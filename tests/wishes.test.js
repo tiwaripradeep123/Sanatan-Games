@@ -1,12 +1,12 @@
 'use strict';
 const test=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),os=require('node:os'),path=require('node:path');
-const {createWishes,WISHES,FILES}=require('../lib/wishes'),{createApp}=require('../server');
-test('hearts count once per visitor, can be taken back and can be forgotten',()=>{
- let saves=0;const w=createWishes({state:{},save(){saves++;}});
+const {createWishes,WISHES,FILES}=require('../lib/wishes'),{createAccounts}=require('../lib/account'),{createApp}=require('../server');
+test('hearts count once per visitor, can be taken back and go when an account is deleted',()=>{
+ let saves=0;const store={state:{profiles:{a:{googleId:'g'}},rooms:{},googleAccounts:{g:'a'}},save(){saves++;}},w=createWishes(store);
  assert.deepEqual(w.heart('a',{id:'bal-ganesh',love:true}).loved,['bal-ganesh']);w.heart('a',{id:'bal-ganesh',love:true});assert.equal(saves,1);
  w.heart('b',{id:'bal-ganesh',love:true});assert.deepEqual(w.totals()[0],{name:'Bal Ganesh suit',kind:'Clothes',hearts:2});
  assert.deepEqual(w.list('c').loved,[]);assert.deepEqual(w.list(null).loved,[]);
- assert.deepEqual(w.heart('b',{id:'bal-ganesh',love:false}).loved,[]);w.forget('a');assert.equal(w.totals()[0].hearts,0);
+ assert.deepEqual(w.heart('b',{id:'bal-ganesh',love:false}).loved,[]);createAccounts(store).remove('a');assert.equal(w.totals()[0].hearts,0);
  for(const id of ['nope','__proto__','constructor',undefined])assert.throws(()=>w.heart('a',{id,love:true}),{status:404});
  assert.throws(()=>w.heart('a',{id:'bal-ganesh',love:'yes'}),{status:400});
 });

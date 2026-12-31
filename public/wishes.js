@@ -19,7 +19,7 @@
   const love=!loved.has(id);if(love)loved.add(id);else loved.delete(id);paint();
   try{await api({id,love});}catch(err){if(love)loved.delete(id);else loved.add(id);paint();section.querySelector('#wish-status').textContent=err.message;}finally{busy.delete(id);}});
  // Home, rooms and the organizer area share one page, so follow what #app shows.
- async function update(){const home=location.pathname==='/'&&app.getAttribute('aria-busy')==='false'&&!document.body.classList.contains('game-active');
+ async function update(){const home=location.pathname==='/'&&document.body.classList.contains('home-page')&&app.getAttribute('aria-busy')==='false'&&!document.body.classList.contains('game-active');
   if(!home){section.hidden=true;return;}if(items.length){section.hidden=false;return;}if(started)return;started=true;
   try{const d=await api();items=d.items;loved=new Set(d.loved);render();await update();}catch{started=false;}}
  new MutationObserver(update).observe(app,{childList:true,attributes:true,attributeFilter:['aria-busy','class']});update();
