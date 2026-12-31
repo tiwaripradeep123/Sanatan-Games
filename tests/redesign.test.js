@@ -85,6 +85,19 @@ test('Today’s five is the same for everyone on a day and changes the next day'
  assert.equal((await r.json()).day,localDay(Date.now(),'Pacific/Kiritimati'));
  assert.equal((await get('/api/today',null,zone('Not/AZone'))).status,200);
 });
+test('festival dates follow the chosen place, not a North American default',async t=>{
+ const {get}=await setup(t),load=async cookie=>{const d=await (await get('/api/festivals',null,{cookie})).json();return {...d,by:Object.fromEntries(d.festivals.map(f=>[f.id,f]))};};
+ const india=await load('sg_tz=America%2FNew_York; sg_festival_tz=Asia%2FKolkata');
+ assert.equal(india.place,'india');assert.equal(india.today,localDay(Date.now(),'Asia/Kolkata'));
+ assert.equal(india.by['makar-sankranti'].date,'2027-01-15');assert.equal(india.by.diwali.date,'2027-10-29');assert.equal(india.by.holi.date,null);assert.equal(india.by['ram-navami'].date,'2027-04-15');
+ // Until someone chooses, the device zone is the guess, including the older name Chrome reports.
+ assert.equal((await load('sg_tz=Asia%2FCalcutta')).place,'india');
+ const us=await load('sg_tz=Asia%2FKolkata; sg_festival_tz=America%2FChicago');
+ assert.equal(us.place,'north-america');assert.equal(us.by['makar-sankranti'].date,'2027-01-14');assert.equal(us.by.diwali.date,null);
+ assert.equal((await load('sg_festival_tz=Not%2FAZone; sg_tz=Asia%2FKolkata')).place,'india');
+ const ics=(await (await get('/festivals.ics?place=india')).text()).replace(/\r\n /g,'');
+ assert.match(ics,/VALUE=DATE:20270115\r\nDTEND/);assert.doesNotMatch(ics,/SUMMARY:Holi|New York/);assert.match(ics,/Date for India/);
+});
 test('calendar file, search files, page titles and cached assets',async t=>{
  const {get}=await setup(t);
  const ics=await (await get('/festivals.ics')).text();assert.match(ics,/^BEGIN:VCALENDAR\r\n/);assert.match(ics,/DTSTART;VALUE=DATE:20270114/);assert.doesNotMatch(ics,/Diwali/);
