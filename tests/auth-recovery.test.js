@@ -26,7 +26,7 @@ test('existing account recovery preserves guest progress and never grants guest 
  assert.equal((await originalFetch(base+'/api/auth/age',{method:'POST',headers:{cookie:guestCookie,'Content-Type':'application/json'},body:JSON.stringify({month:1,year:1980,consent:true})})).status,200);
  r=await req('/auth/google?return=content',guestCookie);assert.equal(r.status,303);
  assert.equal(new URL(r.headers.get('location')).searchParams.get('prompt'),'select_account');
- r=await req('/auth/callback?code=first',guestCookie);assert.equal(r.status,303);const next=new URL(r.headers.get('location'),base);assert.equal(next.pathname,'/admin/content');assert.match(next.searchParams.get('authNotice'),/Guest progress remains separate/);assert.equal(state.tokens[key],guest);
+ r=await req('/auth/callback?code=first',guestCookie);assert.equal(r.status,303);const next=new URL(r.headers.get('location'),base);assert.equal(next.pathname,'/admin/content');assert.equal(state.tokens[key],guest);
  assert.equal((await req('/api/admin/learning',guestCookie)).status,403);
  const cookies=r.headers.getSetCookie();const session=cookies.find(c=>c.startsWith('sg_session=')).split(';')[0],resume=cookies.find(c=>c.startsWith('sg_guest_resume=')).split(';')[0];
  assert.equal(resume,'sg_guest_resume='+token);assert.equal(state.tokens[key],guest);assert.equal(state.adminSessions[key],undefined);assert.equal(state.profiles[guest].googleId,undefined);assert.equal(state.activityPreferences[guest].inhale,4);

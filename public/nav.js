@@ -28,7 +28,20 @@
  preview?.addEventListener('click',async()=>{if(!sound)return;const ok=await sound.preview();preview.textContent=ok?'Test sound again':'Retry sound test';announce(ok?'Test tone played.':'Sound blocked or unavailable. Check media volume, silent mode and browser.');});
  if(menu){document.addEventListener('keydown',e=>{if(e.key==='Escape'&&menu.open){menu.open=false;summary.focus();}});document.addEventListener('pointerdown',e=>{if(menu.open&&!menu.contains(e.target))menu.open=false;});}
  async function profile(){try{const r=await fetch('/api/nav-profile');if(!r.ok)return;const p=await r.json();if(p.needsAge&&!['/signin','/privacy','/account'].includes(route)&&!['room','join','projector'].some(k=>new URLSearchParams(location.search).has(k))){location.replace('/signin?'+new URLSearchParams({return:route}));return;}const g=byId('header-greeting');if(!document.body.classList.contains('projector')&&!q.has('projector')){g.hidden=!p.signedIn;g.textContent=p.signedIn?'Hari Om'+(p.displayName?', '+p.displayName:'')+' 🙏':'';}
- byId('profile-admin').hidden=!p.isAdmin;byId('profile-login').hidden=p.signedIn||!p.googleEnabled;byId('profile-login').href='/auth/google?'+new URLSearchParams({return:location.pathname});byId('profile-logout').hidden=!p.signedIn;}catch{}}
+ byId('profile-admin').hidden=!p.isAdmin;byId('profile-login').hidden=p.signedIn||!p.googleEnabled;byId('profile-login').href='/auth/google?'+new URLSearchParams({return:location.pathname});byId('profile-logout').hidden=!p.signedIn;offerGuest(p.guest);}catch{}}
+ // Guest games from this browser join the account only when the person says they are theirs.
+ function offerGuest(g){
+  const main=document.querySelector('main');if(!g||!main||byId('guest-offer')||route==='/signin'||document.body.classList.contains('projector')||['room','projector'].some(k=>new URLSearchParams(location.search).has(k)))return;
+  const make=(tag,props,...kids)=>{const n=Object.assign(document.createElement(tag),props);n.append(...kids);return n;},some=(n,one,many)=>n?[n+' '+(n===1?one:many)]:[];
+  const parts=[...some(g.games,'game','games'),...some(g.practices,'practice','practices'),...some(g.lessons,'lesson','lessons'),...some(g.points,'point','points')];
+  const text=make('p',{textContent:'You played here as a guest'+(parts.length?': '+parts.join(', '):'')+'. Add this to your account?'}),status=make('p',{});status.setAttribute('role','status');
+  const add=make('button',{type:'button',className:'primary',textContent:'Yes, add it'}),keep=make('button',{type:'button',className:'secondary',textContent:'No, not mine'}),row=make('div',{className:'row'},add,keep),box=make('section',{id:'guest-offer',className:'auth-notice'},text,row,status);box.setAttribute('aria-label','Guest history');
+  async function answer(action){add.disabled=keep.disabled=true;status.textContent='';try{const r=await fetch('/api/guest-progress',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action})}),d=await r.json();if(!r.ok)throw Error(d.error||'That did not work. Please try again.');
+   if(action==='keep'){box.remove();announce('Guest history kept separate.');return;}
+   row.remove();text.textContent='Added to your account. You now have '+d.points+' '+(d.points===1?'point':'points')+'.';status.append(make('a',{href:'/journey',textContent:'See My Journey'}));}
+   catch(e){status.textContent=e.message;add.disabled=keep.disabled=false;}}
+  add.addEventListener('click',()=>answer('add'));keep.addEventListener('click',()=>answer('keep'));main.before(box);
+ }
  menu?.addEventListener('toggle',()=>{if(menu.open)profile();});
  window.addEventListener('load',profile,{once:true});
  byId('profile-logout')?.addEventListener('click',async e=>{const b=e.currentTarget;b.disabled=true;try{const r=await fetch('/api/auth/logout',{method:'POST',headers:{'Content-Type':'application/json'},body:'{}'});if(!r.ok)throw Error('Sign-out failed. Please try again.');location.assign('/');}catch(err){announce(err.message);b.disabled=false;}});
