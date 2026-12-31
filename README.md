@@ -156,6 +156,9 @@ Google organizer sign-in can return directly to `/admin/content`. If a guest bro
 ## Guess the Bhagwan pictures and timer
 
 Clue pictures are familiar illustrations: some drawn for this site, some from Microsoft Fluent Emoji (MIT). `lib/clue-art.js` says which is which, only listed files are served, and the licence is at `/clues/LICENSE.txt`. Names use the respectful form (Maa, Bhagwan, Ji, Dev, Rani). The server owns the deadline: it scores the round and reveals the answer when time runs out, or as soon as everyone has answered.
+
+Each question has three choices. Today's five and the kite quiz use the same pictures, box and celebration (`public/burst.js`).
+
 ## New Year 2027
 
 `public/newyear.js` swaps the main Home tile on the visitor's own December 31 (countdown) and January 1 (greeting and party popper), and runs the card maker at `/new-year`. The date comes from `SanatanDay.today()`. Cards are drawn in the browser; names and wishes are never sent to the server. The tile turns itself off on January 2 and the Home link to the cards after January 7. There is no stored data, so reverting the commit removes everything.

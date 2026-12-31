@@ -10,17 +10,6 @@
  function soundUI(){const on=!!window.SanatanSound?.enabled;$('sound').textContent=on?'Sound on':'Sound off';$('sound').setAttribute('aria-pressed',String(on));}
  $('sound').addEventListener('click',async()=>{const s=window.SanatanSound;if(s&&await s.set(!s.enabled))s.play('preview');soundUI();});
  document.addEventListener('sg-sound-change',soundUI);soundUI();
- // A right answer gets a short party-popper burst that stays inside the question card.
- function burst(){
-  if(document.documentElement.classList.contains('reduce-motion')||matchMedia('(prefers-reduced-motion:reduce)').matches)return;
-  document.querySelector('.bg-burst')?.remove();const canvas=document.createElement('canvas'),c=canvas.getContext('2d');if(!c)return;
-  const card=$('round'),w=canvas.width=card.clientWidth,h=canvas.height=card.clientHeight,speed=Math.sqrt(1520*h),colors=['#f5a623','#e8672a','#d6336c','#0b8f7a','#ffd27a','#3b6fd4'];
-  canvas.className='bg-burst';canvas.setAttribute('aria-hidden','true');card.append(canvas);
-  const bits=Array.from({length:110},(_,i)=>{const side=i%2?1:-1,a=.1+Math.random()*.8,v=speed*(.55+Math.random()*.5);return {x:side>0?0:w,y:h,vx:side*Math.sin(a)*v*.7,vy:-Math.cos(a)*v,turn:Math.random()*6,spin:Math.random()*12-6,color:colors[i%6],dot:i%4===0};}),start=performance.now();let last=start;
-  requestAnimationFrame(function draw(now){const dt=Math.min(.05,Math.max(0,now-last)/1000),age=(now-start)/1000;last=now;if(age>2.6||!canvas.isConnected){canvas.remove();return;}c.clearRect(0,0,w,h);c.globalAlpha=Math.max(0,Math.min(1,2.6-age));
-   for(const b of bits){b.vy=Math.min(260,b.vy+760*dt);b.vx*=1-.9*dt;b.x+=b.vx*dt;b.y+=b.vy*dt;b.turn+=b.spin*dt;c.save();c.translate(b.x,b.y);c.rotate(b.turn);c.fillStyle=b.color;if(b.dot){c.beginPath();c.arc(0,0,5,0,7);c.fill();}else c.fillRect(-6,-3.5,12,7);c.restore();}
-   requestAnimationFrame(draw);});
- }
  let asked='';
  // The server closes the round. Ask for the result as soon as time is up instead of waiting for the next poll.
  function clock(){const live=!!room?.deadline,left=live?Math.max(0,room.deadline-Date.now()-offset):0,n=Math.ceil(left/1000);show('timer',live);if(!live)return;
@@ -33,7 +22,7 @@
  show('options',r.status==='question');$('options').replaceChildren();if(r.status==='question')r.options.forEach((name,i)=>{const b=text('button',name,'secondary');b.id='bg-option-'+i;b.type='button';b.disabled=r.status!=='question'||r.myAnswer!==null;b.setAttribute('aria-pressed',String(r.myAnswer===i));if(r.myAnswer===i)b.classList.add('bg-selected');b.addEventListener('click',()=>act('answer',{option:i}));$('options').append(b);});
  $('feedback').textContent=r.status==='reveal'?(r.myAnswer===null?(r.timedOut?'Time is up!':''):r.myAnswer===r.correct?'👍 Correct! +100 points 🎉':'You chose '+r.options[r.myAnswer]+'.'):r.status==='question'&&r.myAnswer!==null?'Answer locked. Waiting for everyone.':'';
  show('lesson',!!r.lesson);$('fact').textContent=r.lesson||'';
- if(old&&old.code===r.code&&(old.status!==r.status||old.round!==r.round)){if(r.status==='reveal'&&r.myAnswer===r.correct)requestAnimationFrame(burst);window.SanatanSound?.play(r.status==='reveal'?(r.myAnswer===r.correct?'correct':'reveal'):r.status==='finished'?'win':'clue');}
+ if(old&&old.code===r.code&&(old.status!==r.status||old.round!==r.round)){if(r.status==='reveal'&&r.myAnswer===r.correct)requestAnimationFrame(()=>window.SanatanBurst?.($('round')));window.SanatanSound?.play(r.status==='reveal'?(r.myAnswer===r.correct?'correct':'reveal'):r.status==='finished'?'win':'clue');}
  window.SanatanUI?.restore($('round'),focus);}
  $('score').textContent='You: '+r.score+' pts';$('leaderboard').replaceChildren();let rank=0,previous=-1;r.leaderboard.forEach((p,i)=>{if(p.score!==previous){rank=i+1;previous=p.score;}const li=text('li','',p.mine?'bg-mine':'');li.append(text('span',String(rank)+'.'),text('span',p.name+(p.mine?' (you)':'')),text('strong',p.score+' pts'));$('leaderboard').append(li);});
  show('win-share',r.status==='finished'&&r.leaderboard.some(p=>p.mine));if(!$('win-share').hidden)prepareWin();show('start',r.host&&r.status==='lobby');show('reveal',r.host&&r.status==='question');show('next',r.host&&r.status==='reveal');$('next').textContent=r.round===r.total?'Finish game':'Next question';show('end',r.host&&r.status!=='finished');show('replay',r.host&&r.status==='finished');show('new',r.status==='finished');show('rematch',r.status==='finished'&&!!r.rematchCode&&!r.host);if(r.rematchCode)$('rematch').href=path+'?join='+r.rematchCode;

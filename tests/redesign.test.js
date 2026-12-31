@@ -1,6 +1,6 @@
 'use strict';
 const test=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),os=require('node:os'),path=require('node:path'),{createHash}=require('node:crypto');
-const {createApp}=require('../server'),{createStore}=require('../lib/store'),{localDay,addDays}=require('../lib/local-day'),{daily}=require('../lib/daily');
+const {createApp}=require('../server'),{createStore}=require('../lib/store'),{localDay,addDays}=require('../lib/local-day'),{daily}=require('../lib/daily'),{PICTURES}=require('../lib/clue-art');
 async function setup(t,env={}){
  const dir=fs.mkdtempSync(path.join(os.tmpdir(),'sg-redesign-'));
  const {server,store}=createApp({DATA_DIR:dir,NODE_ENV:'test',HOST_CODE:'test-host',APP_ORIGIN:'https://example.com',GOOGLE_SIGNIN_ENABLED:'true',SUPABASE_AUTH_URL:'https://example.supabase.co',SUPABASE_PUBLISHABLE_KEY:'test-key',...env});
@@ -80,7 +80,7 @@ test('days follow the visitor’s own clock',()=>{
 });
 test('Today’s five is the same for everyone on a day and changes the next day',async t=>{
  const {get}=await setup(t);
- for(let i=0;i<16;i++){const day=addDays('2027-01-01',i),set=daily(day);assert.deepEqual(set,daily(day));assert.equal(set.questions.length,5);assert.notDeepEqual(set.questions,daily(addDays(day,1)).questions);}
+ for(let i=0;i<16;i++){const day=addDays('2027-01-01',i),set=daily(day);assert.deepEqual(set,daily(day));assert.equal(set.questions.length,5);for(const q of set.questions){assert.equal(q.options.length,3);assert.ok(q.clues.every(c=>PICTURES.has(c[0])&&c[1]));}assert.notDeepEqual(set.questions,daily(addDays(day,1)).questions);}
  const zone=z=>({cookie:'sg_tz='+encodeURIComponent(z)}),r=await get('/api/today',null,zone('Pacific/Kiritimati'));
  assert.equal((await r.json()).day,localDay(Date.now(),'Pacific/Kiritimati'));
  assert.equal((await get('/api/today',null,zone('Not/AZone'))).status,200);
