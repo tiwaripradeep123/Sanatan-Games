@@ -55,16 +55,6 @@
   document.getElementById('print').addEventListener('click',()=>window.print());
  }
 
- /* Shloka, line by line */
- function shloka(){
-  const T={en:['English letters','sa-Latn',['Vakratunda mahakaya','suryakoti samaprabha','nirvighnam kuru me deva','sarvakaryeshu sarvada']],hi:['देवनागरी','sa',['वक्रतुण्ड महाकाय','सूर्यकोटि समप्रभ','निर्विघ्नं कुरु मे देव','सर्वकार्येषु सर्वदा']],gu:['ગુજરાતી','sa-Gujr',['વક્રતુણ્ડ મહાકાય','સૂર્યકોટિ સમપ્રભ','નિર્વિઘ્નં કુરુ મે દેવ','સર્વકાર્યેષુ સર્વદા']],te:['తెలుగు','sa-Telu',['వక్రతుండ మహాకాయ','సూర్యకోటి సమప్రభ','నిర్విఘ్నం కురు మే దేవ','సర్వకార్యేషు సర్వదా']],ta:['தமிழ்','sa-Taml',['வக்ரதுண்ட மஹாகாய','ஸூர்யகோடி ஸமப்ரப','நிர்விக்னம் குரு மே தேவ','ஸர்வகார்யேஷு ஸர்வதா']]};
-  const meaning=['You of the curved trunk and mighty form,','bright as millions of suns,','please clear the obstacles, dear Deva,','from all my work, always.'];let script='en',line=0;
-  try{const s=localStorage.getItem('sg-script');if(Object.hasOwn(T,s))script=s;}catch{}
-  show(back('/learn/shlokas','Shlokas')+'<h1>Vakratunda Mahakaya</h1><p>A shloka to Ganesha, often said before starting something new. Tap a line to see what it means.</p><h2 id="script-title" class="small-title">Read it in</h2><div class="pills" role="group" aria-labelledby="script-title">'+Object.entries(T).map(([k,v])=>'<button type="button" data-script="'+k+'" lang="'+v[1]+'">'+v[0]+'</button>').join('')+'</div><div class="shloka-lines" role="group" aria-label="Lines of the shloka">'+meaning.map((_,i)=>'<button type="button" data-line="'+i+'"></button>').join('')+'</div><section class="card shloka-meaning" aria-live="polite"><b>This line means</b><p id="line-meaning"></p></section><p class="row"><button type="button" class="secondary" id="prev-line">Previous line</button><button type="button" class="primary" id="next-line">Next line</button></p><p class="muted">Try this: one person reads a line, everyone else repeats it. Then cover the screen and say it together.</p><p><a class="secondary wide-action" href="/learn/shlokas">Take the lesson and earn XP</a></p>');
-  const paint=()=>{app.querySelectorAll('[data-script]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.script===script)));app.querySelectorAll('[data-line]').forEach((b,i)=>{b.textContent=T[script][2][i];b.lang=T[script][1];b.setAttribute('aria-pressed',String(i===line));});document.getElementById('line-meaning').textContent=meaning[line];document.getElementById('prev-line').disabled=line===0;document.getElementById('next-line').disabled=line===3;};
-  paint();app.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.script){script=b.dataset.script;try{localStorage.setItem('sg-script',script);}catch{}}else if(b.dataset.line)line=Number(b.dataset.line);else if(b.id==='next-line')line=Math.min(3,line+1);else if(b.id==='prev-line')line=Math.max(0,line-1);else return;paint();});
- }
-
  /* Sign in, with an age step for new accounts */
  const stopped=()=>show('<div class="signin"><h1>Accounts are for adults</h1><p>You can still play every day as a guest. To host a game, ask a parent or another adult to sign in on their own phone.</p><p><a class="primary wide-action" href="/play/today">Play as a guest</a></p><p><a class="secondary wide-action" href="/play#code">Join with a code</a></p></div>',true);
  async function signIn(){
@@ -84,7 +74,7 @@
    }catch(x){error.textContent=x.message;b.disabled=false;}
   });
  }
- const pages={'/play/today':startQuiz,'/play/kite-quiz':startQuiz,'/festivals':calendar,'/festivals/makar-sankranti':sankranti,'/festivals/makar-sankranti/kite':kitePage,'/learn/shlokas/vakratunda':shloka,'/signin':signIn};
+ const pages={'/play/today':startQuiz,'/play/kite-quiz':startQuiz,'/festivals':calendar,'/festivals/makar-sankranti':sankranti,'/festivals/makar-sankranti/kite':kitePage,'/signin':signIn};
  if(route==='/festivals'||route==='/festivals/makar-sankranti')document.addEventListener('sg-place-change',()=>pages[route]().then(()=>{const h=app.querySelector('h1');h.tabIndex=-1;h.focus({preventScroll:true});}).catch(e=>say(e.message)));
  (async()=>{try{await pages[route]();}catch(e){show('<h1>This page did not load</h1><p>Check your connection, then try again.</p><p><a class="primary" href="'+esc(route)+'">Try again</a></p>');say(e.message);}})();
 })();

@@ -140,7 +140,7 @@ Google organizer sign-in can return directly to `/admin/content`. If a guest bro
 
 - **Accounts are for adults.** `/auth/google` first sends people to `/signin`, which asks for a birth month and year plus consent. Only the result is stored: `adultConfirmedAt` on the account, or a 24-hour mark on a browser that did not pass. Existing accounts are asked once. The month and year are never stored or logged.
 - **Hosting.** Rooms that others join by code (Bhakti Tambola, online Moksha Patam, Guess the Bhagwan) need a signed-in adult, one open room per person across all games (`lib/hosting.js`). Guests join by code. Solo and pass-and-play stay open to everyone. When Google sign-in is off, the organizer code still creates Tambola rooms.
-- **New pages.** `/play/today` (five questions, the same for everyone that day), `/play/kite-quiz`, `/play/bhakti-tambola`, `/festivals`, `/festivals/makar-sankranti`, `/festivals/makar-sankranti/kite` (printable), `/learn/shlokas/vakratunda`, `/festivals.ics`, `/robots.txt`, `/sitemap.xml`. Festival dates live in `lib/festivals.js` and need a review each year; Diwali 2027 stays out of the calendar file until its date is confirmed.
+- **New pages.** `/play/today` (five questions, the same for everyone that day), `/play/kite-quiz`, `/play/bhakti-tambola`, `/festivals`, `/festivals/makar-sankranti`, `/festivals/makar-sankranti/kite` (printable), `/learn/shlokas/<lesson id>` (one shloka lesson), `/festivals.ics`, `/robots.txt`, `/sitemap.xml`. Festival dates live in `lib/festivals.js` and need a review each year; Diwali 2027 stays out of the calendar file until its date is confirmed.
 - **Days follow the visitor.** The `sg_tz` cookie holds the browser's time zone, so streaks and daily limits change at local midnight.
 - **Festivals follow a chosen place.** People pick a time zone once, on Home, a festival page or `/account#festival-place`; the device's zone is the preselected guess. `sg_festival_tz` carries it to the server. `INDIA` in `lib/festivals.js` lists the dates that differ in India, and `/festivals.ics?place=india` downloads them. Holi 2027 in India stays unconfirmed because the government list and panchangs differ.
 - **Deleting an account** at `/account` removes personal data and shows the person as "Former player" in shared games. The Supabase sign-in record is queued in `authDeletions` and removed only when `SUPABASE_SECRET_KEY` is set on the server.
@@ -158,6 +158,10 @@ Google organizer sign-in can return directly to `/admin/content`. If a guest bro
 Clue pictures are familiar illustrations: some drawn for this site, some from Microsoft Fluent Emoji (MIT). `lib/clue-art.js` says which is which, only listed files are served, and the licence is at `/clues/LICENSE.txt`. Names use the respectful form (Maa, Bhagwan, Ji, Dev, Rani). The server owns the deadline: it scores the round and reveals the answer when time runs out, or as soon as everyone has answered.
 
 Each question has three choices. Today's five and the kite quiz use the same pictures, box and celebration (`public/burst.js`).
+
+## Shloka lessons
+
+Every shloka is one lesson with the same layout: a script choice, the shloka shown once, and its meaning. Tapping a line shows that line's meaning. A new shloka needs only content, added in the Content Manager (`/admin/content`) under the Shlokas category: the Sanskrit verse, its English letters, the whole meaning, and optionally "Shloka languages and line meanings". Write those with one line for each part of the verse; saving explains any mismatch. A language button appears once its text exists. Choosing Nepali keeps the Devanagari shloka and shows the meaning in Nepali. `lib/shlokas.js` holds the shared shape. Have a knowledgeable person check each script and translation before publishing.
 
 ## New Year 2027
 
