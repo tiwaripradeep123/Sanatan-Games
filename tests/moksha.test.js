@@ -33,7 +33,7 @@ test('Moksha authoritative room ownership, replay, host controls, expiry and XP'
  assert.throws(()=>g.action(guest,c,{action:'roll',revision:r.revision}),{status:409});
  time+=4100;r=g.action(guest,c,{action:'roll',revision:r.revision});assert.equal(r.players[1].position,7);
  r=g.action(host,c,{action:'pause',revision:r.revision});assert.throws(()=>g.action(host,c,{action:'roll',revision:r.revision}),{status:409});
- r=g.action(host,c,{action:'resume',revision:r.revision});store.state.mokshaRooms[c].players[0].position=35;time+=4100;r=g.action(host,c,{action:'roll',revision:r.revision});assert.equal(r.status,'finished');assert.equal(r.xp,35);assert.equal(g.history(guest.id)[0].points,25);assert.throws(()=>g.action(host,c,{action:'roll',revision:r.revision}),{status:409});
+ r=g.action(host,c,{action:'resume',revision:r.revision});store.state.mokshaRooms[c].players[0].position=35;time+=4100;r=g.action(host,c,{action:'roll',revision:r.revision});assert.equal(r.status,'playing');assert.equal(r.xp,35);assert.equal(r.players[0].rank,1);assert.equal(g.history(guest.id).length,0);assert.throws(()=>g.action(host,c,{action:'roll',revision:r.revision}),{status:403});store.state.mokshaRooms[c].players[1].position=35;time+=4100;r=g.action(guest,c,{action:'roll',revision:r.revision});assert.equal(r.status,'finished');assert.deepEqual(r.finishers,[0,1]);assert.equal(r.players[1].rank,2);assert.equal(g.history(guest.id)[0].points,25);
  let solo=g.create(host,{mode:'solo',size:36,name:'Host'});store.state.mokshaRooms[solo.code].players[0].position=35;solo=g.action(host,solo.code,{action:'roll',revision:solo.revision});assert.equal(solo.xp,0);
  assert.equal(g.history(host.id).reduce((a,x)=>a+x.points,0),35);
  let local=g.create(guest,{mode:'local',size:64,capacity:3,names:['Grandma','Child'],token:'peacock',tokens:['elephant','peacock']});assert.equal(local.players.length,3);assert.equal(local.players[1].name,'Grandma');assert.equal(local.players[0].token,'peacock');assert.equal(local.players[1].token,'elephant');assert.equal(new Set(local.players.map(p=>p.token)).size,3);assert.ok(local.players.every(p=>p.mine));
@@ -50,9 +50,27 @@ test('Moksha HTTP endpoints preserve existing accounts, privacy and Journey inte
  assert.equal((await req('/api/moksha/'+c,guest)).status,404);
  a=await req('/api/moksha',guest,{action:'join',code:c,name:'Friend'});assert.equal(a.status,200);r=await a.json();assert.equal(r.host,false);assert.equal(JSON.stringify(r).includes('profileId'),false);
  a=await req('/api/moksha/'+c,host,{action:'start',revision:r.revision});r=await a.json();assert.equal(r.status,'playing');store.state.mokshaRooms[c].players[0].position=35;
- a=await req('/api/moksha/'+c,host,{action:'roll',revision:r.revision});assert.equal((await a.json()).status,'finished');
+ a=await req('/api/moksha/'+c,host,{action:'roll',revision:r.revision});const first=await a.json();assert.equal(first.status,'playing');assert.equal(first.players[0].rank,1);assert.equal(first.turn,1);
  assert.equal((await(await req('/api/journey',host)).json()).games.xp,35);
  assert.equal((await req('/api/admin',host)).status,401);
  const audio=await fetch(base+'/sound-cues.wav',{headers:{Range:'bytes=0-43'}});assert.equal(audio.status,206);assert.equal(audio.headers.get('content-type'),'audio/wav');assert.equal(Buffer.from(await audio.arrayBuffer()).toString('ascii',0,4),'RIFF');assert.equal((await fetch(base+'/sound-cues.wav',{method:'HEAD'})).status,200);
  assert.equal((await req('/play/moksha-patam')).status,200);assert.match(await(await req('/play/moksha-patam')).text(),/src="\/brand.webp"/);
+});
+
+test('Late joins, host lock, individual standings, opt-in rematch and existing rooms',()=>{
+ let time=1000000,code=135790;const store={state:{rooms:{}},save(){}},g=createMoksha(store,{now:()=>time,rng:(min)=>min===1?6:code++});
+ const h={id:'h',signedIn:true},a={id:'a',signedIn:false},b={id:'b',signedIn:false},c={id:'c',signedIn:false};
+ let r=g.create(h,{mode:'online',size:36,capacity:4,name:'Host'}),old=r.code;
+ r=g.join(a,old,'Alice');r=g.action(h,old,{action:'start',revision:r.revision});
+ r=g.action(h,old,{action:'lock',locked:true,revision:r.revision});assert.equal(r.joinable,false);assert.throws(()=>g.join(b,old,'Bob'),{status:409});assert.equal(g.join(a,old,'Alice').players.length,2);
+ assert.throws(()=>g.action(a,old,{action:'lock',locked:false,revision:r.revision}),{status:403});
+ r=g.action(h,old,{action:'lock',locked:false,revision:r.revision});assert.equal(r.joinable,true);
+ store.state.mokshaRooms[old].players[0].position=35;r=g.action(h,old,{action:'roll',revision:r.revision});assert.equal(r.status,'playing');assert.equal(r.turn,1);
+ const lock=r.rollAfter;r=g.join(b,old,'Bob');assert.equal(r.players[2].position,1);assert.equal(r.turn,1);assert.equal(r.rollAfter,lock);assert.equal(r.players[0].rank,1);
+ time+=4100;store.state.mokshaRooms[old].players[1].position=35;r=g.action(a,old,{action:'roll',revision:r.revision});assert.equal(r.turn,2);assert.equal(r.status,'playing');
+ r=g.join(c,old,'Charlie');assert.equal(r.players.length,4);assert.equal(r.turn,2);
+ time+=4100;store.state.mokshaRooms[old].players[2].position=35;r=g.action(b,old,{action:'roll',revision:r.revision});assert.equal(r.turn,3);assert.equal(r.status,'playing');
+ time+=4100;store.state.mokshaRooms[old].players[3].position=35;r=g.action(c,old,{action:'roll',revision:r.revision});assert.equal(r.status,'finished');assert.deepEqual(r.finishers,[0,1,2,3]);assert.throws(()=>g.join({id:'stranger'},old,'New'),{status:409});
+ assert.throws(()=>g.action(a,old,{action:'rematch',revision:r.revision}),{status:403});r=g.action(h,old,{action:'rematch',revision:r.revision});assert.ok(r.rematchCode!==old);const next=r.rematchCode;assert.equal(g.view(h.id,next).status,'lobby');assert.equal(g.view(h.id,next).players.length,1);assert.equal(g.view(a.id,old).rematchCode,next);assert.throws(()=>g.view(a.id,next),{status:404});assert.equal(g.join(a,next,'Alice').players.length,2);assert.equal(g.action(h,old,{action:'rematch',revision:r.revision}).rematchCode,next);
+ let solo=g.create(h,{mode:'solo',size:36});let saved=store.state.mokshaRooms[solo.code];delete saved.finishers;saved.status='finished';saved.winner=0;saved.players[0].position=36;assert.equal(g.view(h.id,solo.code).players[0].rank,1);
 });
