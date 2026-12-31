@@ -147,6 +147,9 @@ Google organizer sign-in can return directly to `/admin/content`. If a guest bro
 - **Daily copies.** `DATA_DIR/backups/` keeps seven dated copies of `state.json`. They sit on the same volume, so they help undo a bad change but do not replace an off-volume backup.
 - Fonts (Baloo 2, Mukta) are self-hosted under the SIL Open Font License; see `public/fonts/OFL-LICENSES.txt`.
 
+## Guess the Bhagwan pictures and timer
+
+Clues are details from traditional Indian paintings in the National Museum of Asian Art, Smithsonian Institution, released as CC0 through Smithsonian Open Access. `lib/clue-art.js` lists the painting, date and accession number behind every file in `public/clues/`, and only listed files are served. Pictures show the clue, not the answer. The server owns the deadline: when time runs out it scores the round and reveals the answer for everyone, and each device asks for the result at that moment.
 ## New Year 2027
 
 `public/newyear.js` swaps the main Home tile on the visitor's own December 31 (countdown) and January 1 (greeting and party popper), and runs the card maker at `/new-year`. The date comes from `SanatanDay.today()`. Cards are drawn in the browser; names and wishes are never sent to the server. The tile turns itself off on January 2 and the Home link to the cards after January 7. There is no stored data, so reverting the commit removes everything.
