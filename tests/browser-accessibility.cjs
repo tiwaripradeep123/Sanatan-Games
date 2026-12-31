@@ -21,6 +21,12 @@ const {chromium}=require('playwright'),axe=require('axe-core'),{createApp}=requi
     await page.evaluate(axe.source);const a=await page.evaluate(async()=>axe.run(document,{runOnly:{type:'tag',values:['wcag2a','wcag2aa','wcag21a','wcag21aa','wcag22aa']}}));for(const v of a.violations)violations.push({route,width:viewport.width,id:v.id,impact:v.impact,targets:v.nodes.map(n=>n.target),description:v.description});
    }
   }
+  // Home ideas: hearts work for a guest, stay after a reload and never show inside other pages.
+  await page.goto(base+'/');await page.locator('#wishes').waitFor();await page.locator('[data-wish="bal-ganesh"]').click();
+  assert.equal(await page.locator('[data-wish="bal-ganesh"]').getAttribute('aria-pressed'),'true');assert.match(await page.locator('#wish-status').innerText(),/1 flower/);
+  await page.waitForFunction(()=>fetch('/api/wishes').then(r=>r.json()).then(d=>d.loved.includes('bal-ganesh')));
+  await page.reload();await page.locator('[data-wish="bal-ganesh"][aria-pressed="true"]').click();await page.waitForFunction(()=>fetch('/api/wishes').then(r=>r.json()).then(d=>!d.loved.length));
+  await page.goto(base+'/play');await page.locator('main h1').first().waitFor();assert.equal(await page.locator('#wishes').isVisible(),false);
   // Real filter interaction with a deterministic catalog, including legacy tag spellings.
   const sheets=[{id:'ganesh-sheet',title:'Ganesha coloring',tags:['ganesh'],age:{label:'4–8',min:4,max:8},media:{type:'application/pdf',url:'/api/printables/ganesh-sheet/media'}},{id:'festival-sheet',title:'Diwali lamps',tags:['Diwali'],age:{label:'All ages',min:0,max:120},media:{type:'application/pdf',url:'/api/printables/festival-sheet/media'}}];
   await page.route('**/api/printables',r=>r.fulfill({json:{items:sheets}}));

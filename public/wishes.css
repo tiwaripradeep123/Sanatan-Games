@@ -1,0 +1,21 @@
+/* Small "ideas we dream of making" strip at the end of Home. Not a shop. */
+#wishes{max-width:1050px;margin:0 auto 1.5rem;width:calc(100% - 2rem);background:#0b5d66;color:#fff;border-radius:22px;padding:1rem 0 .8rem;overflow:hidden}
+.game-active #wishes{display:none}
+.wish-head{display:flex;align-items:center;justify-content:space-between;gap:1rem;padding:0 1.2rem}
+.wish-head h2{margin:0 0 .3rem;color:#fff;line-height:1.15}.wish-head p{margin:0 0 .3rem}
+#wish-status{color:#ffd27a;font-weight:700}
+.wish-tree{flex:none;width:clamp(92px,13vw,130px);height:auto}
+.wish-flower{transform:scale(0)}.open>.wish-flower{transform:scale(1.25);animation:wish-bloom .5s ease-out}.open>.wish-bud{display:none}
+@keyframes wish-bloom{0%{transform:scale(.2)}60%{transform:scale(1.8)}100%{transform:scale(1.25)}}
+.wish-scroll{overflow-x:auto;overscroll-behavior-x:contain;scroll-snap-type:x proximity;scroll-padding-inline:1.2rem;padding:.6rem 0 .5rem;scrollbar-color:#8fd0b4 transparent}
+#wishes .wish-scroll:focus-visible,#wishes button:focus-visible{outline-color:#ffd27a!important;outline-offset:-3px!important}
+.wish-scroll ul{display:flex;gap:.75rem;list-style:none;margin:0;padding:0 1.2rem;width:max-content}
+.wish-card{scroll-snap-align:start;width:152px;display:flex;flex-direction:column;background:var(--surface);color:var(--ink);border-radius:16px;overflow:hidden}
+.wish-card img{display:block;width:100%;height:auto;aspect-ratio:1/1;object-fit:contain;background:#fdfdfd}.wish-card img:is([src$=".svg"],[src*="tee"]){object-fit:cover}
+.wish-copy{flex:1;display:flex;flex-direction:column;gap:.2rem;padding:.55rem .6rem .6rem}
+.wish-card h3{margin:0;font-size:1rem;line-height:1.2}.wish-card p{margin:0 0 .3rem;flex:1;font-size:.86rem;line-height:1.35;color:var(--muted)}
+.wish-heart{display:flex;align-items:center;justify-content:center;gap:.4rem;width:100%;min-height:44px;padding:.4rem;border:2px solid #b4430f;border-radius:22px;background:#fff;color:#b4430f}
+.wish-heart svg{fill:none;stroke:currentColor;stroke-width:2;stroke-linejoin:round}
+.wish-heart[aria-pressed=true]{background:#b4430f;color:#fff}.wish-heart[aria-pressed=true] svg{fill:currentColor}
+html[data-text-size=extra] .wish-card{width:185px}
+@media print{#wishes{display:none}}
