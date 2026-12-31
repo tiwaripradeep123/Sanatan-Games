@@ -8,5 +8,5 @@
 #ny-card{display:block;width:100%;max-width:420px;height:auto;margin:0 auto;border-radius:22px}
 .ny-cards{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}.ny-cards button{padding:3px;border:3px solid transparent;border-radius:14px;background:none;min-height:44px}.ny-cards img{display:block;width:100%;height:auto;border-radius:8px}.ny-cards button[aria-pressed=true]{border-color:var(--saffron)}
 .ny-wishes{display:grid;gap:8px}.ny-wishes button{min-height:46px;padding:.5rem 1rem;border:2px solid #b89a72;border-radius:16px;background:var(--surface);color:var(--ink);text-align:left}.ny-wishes button[aria-pressed=true]{background:#5a1a22;border-color:#5a1a22;color:#fff}
-#ny-share[hidden]{display:none!important}#ny-own{margin-top:.75rem}
+#ny-own{margin-top:.75rem}
 @media(min-width:800px){.ny-maker{grid-template-columns:420px minmax(0,1fr);gap:36px}#ny-card{position:sticky;top:16px}}
