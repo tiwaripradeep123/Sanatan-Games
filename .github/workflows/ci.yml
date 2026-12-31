@@ -38,7 +38,16 @@ jobs:
 
       - name: Install pinned browser test dependencies (CI only)
         run: npm install --no-save --package-lock=false --ignore-scripts playwright@1.66.1 axe-core@4.14.1
-      - name: Install Chromium
-        run: npx playwright install --with-deps chromium
+      - name: Install Chromium and WebKit
+        run: npx playwright install --with-deps chromium webkit
       - name: Browser and accessibility smoke tests
         run: node tests/browser-accessibility.cjs
+      - name: Moksha gameplay and cross-engine dice visual regressions
+        run: node tests/moksha-browser.cjs
+      - name: Preserve dice and achievement screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: moksha-browser-visuals
+          path: test-artifacts/moksha/
+          if-no-files-found: ignore
