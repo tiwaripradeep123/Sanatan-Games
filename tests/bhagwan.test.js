@@ -1,11 +1,11 @@
 'use strict';
 const test=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),os=require('node:os'),path=require('node:path'),crypto=require('node:crypto');
 const {createBhagwan,BANK}=require('../lib/bhagwan');
-const {ART,FILES}=require('../lib/clue-art');
+const {PICTURES,FILES}=require('../lib/clue-art');
 const {createApp}=require('../server');
 test('question bank has unique answers, four choices and 2–4 visual clues',()=>{assert.equal(new Set(BANK.map(q=>q[0])).size,BANK.length);for(const [answer,clues,wrong,lesson] of BANK){assert.ok(clues.length>=2&&clues.length<=4);assert.equal(new Set([answer,...wrong]).size,4);assert.ok(lesson.length>20);}});
-test('every clue has its own credited picture on disk and no picture is unused',()=>{
- const used=new Set();for(const [,clues] of BANK){assert.equal(new Set(clues.map(c=>c[0])).size,clues.length);for(const [picture] of clues){assert.ok(ART[picture],picture);used.add(picture+'.webp');}}
+test('every clue has its own listed picture on disk and no picture is unused',()=>{
+ const used=new Set(['LICENSE.txt']);for(const [,clues] of BANK){assert.equal(new Set(clues.map(c=>c[0])).size,clues.length);for(const [picture] of clues){assert.ok(PICTURES.has(picture),picture);used.add(picture+'.webp');}}
  assert.deepEqual([...used].sort(),[...FILES].sort());assert.deepEqual(fs.readdirSync(path.join(__dirname,'../public/clues')).sort(),[...FILES].sort());
 });
 test('shared room: login gate, guest and late join, private locked answers, server scoring, timeout, replay and reconnect',()=>{
@@ -27,6 +27,12 @@ test('shared room: login gate, guest and late join, private locked answers, serv
  assert.equal(r.status,'finished');assert.equal(g.view(guest.id,c).score,100);
  const next=g.action(host,c,{action:'replay',round:5,revision:r.revision});assert.notEqual(next.code,c);assert.equal(next.status,'lobby');assert.equal(g.view(guest.id,c).rematchCode,next.code);
  const recovered=createBhagwan(store,{now:()=>time});assert.equal(recovered.view(guest.id,c).score,100);
+});
+test('the round reveals as soon as every player has answered',()=>{
+ let code=100000;const store={state:{rooms:{},mokshaRooms:{}},save(){}},g=createBhagwan(store,{now:()=>1000,rng:(min,max)=>min===100000?code++:max-1});
+ const host={id:'host',signedIn:true},guest={id:'guest'},c=g.create(host,{total:5}).code;g.join(guest,c,'Guest');g.action(host,c,{action:'start',round:1});
+ const {correct}=store.state.bhagwanRooms[c].deck[0];assert.equal(g.action(host,c,{action:'answer',round:1,option:correct}).status,'question');
+ const r=g.action(guest,c,{action:'answer',round:1,option:(correct+1)%4});assert.equal(r.status,'reveal');assert.equal(r.timedOut,false);assert.equal(r.score,0);assert.equal(g.view(host.id,c).score,100);
 });
 test('HTTP quiz routes use existing sessions, same-origin writes, QR and explicit invite page',async t=>{
  const dir=fs.mkdtempSync(path.join(os.tmpdir(),'sg-bhagwan-'));const {server,store}=createApp({DATA_DIR:dir,NODE_ENV:'test'});
