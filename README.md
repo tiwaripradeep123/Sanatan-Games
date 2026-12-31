@@ -155,7 +155,10 @@ Google organizer sign-in can return directly to `/admin/content`. If a guest bro
 
 ## Guess the Bhagwan pictures and timer
 
-Clues are details from traditional Indian paintings in the National Museum of Asian Art, Smithsonian Institution, released as CC0 through Smithsonian Open Access. `lib/clue-art.js` lists the painting, date and accession number behind every file in `public/clues/`, and only listed files are served. Pictures show the clue, not the answer. The server owns the deadline: when time runs out it scores the round and reveals the answer for everyone, and each device asks for the result at that moment.
+Clue pictures are familiar illustrations: some drawn for this site, some from Microsoft Fluent Emoji (MIT). `lib/clue-art.js` says which is which, only listed files are served, and the licence is at `/clues/LICENSE.txt`. Names use the respectful form (Maa, Bhagwan, Ji, Dev, Rani). The server owns the deadline: it scores the round and reveals the answer when time runs out, or as soon as everyone has answered.
+
+Each question has three choices. Today's five and the kite quiz use the same pictures, box and celebration (`public/burst.js`).
+
 ## Shloka lessons
 
 Every shloka is one lesson with the same layout: a script choice, the shloka shown once, and its meaning. Tapping a line shows that line's meaning. A new shloka needs only content, added in the Content Manager (`/admin/content`) under the Shlokas category: the Sanskrit verse, its English letters, the whole meaning, and optionally "Shloka languages and line meanings". Write those with one line for each part of the verse; saving explains any mismatch. A language button appears once its text exists. Choosing Nepali keeps the Devanagari shloka and shows the meaning in Nepali. `lib/shlokas.js` holds the shared shape. Have a knowledgeable person check each script and translation before publishing.
