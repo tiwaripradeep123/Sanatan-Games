@@ -1,0 +1,39 @@
+'use strict';
+(()=>{
+ const $=id=>document.getElementById('bg-'+id),path='/play/guess-the-bhagwan',base='/api/bhagwan';
+ let room=null,profile=null,busy=false,poll=null,offset=0,requested=new URL(location.href).searchParams.get('join')||'';
+ const status=s=>{$('status').textContent=s;};
+ async function api(url,body){const r=await fetch(url,body===undefined?{}:{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});const data=await r.json();if(!r.ok)throw Object.assign(Error(data.error||'Request failed'),{status:r.status});return data;}
+ function text(tag,value,cls){const n=document.createElement(tag);n.textContent=value;if(cls)n.className=cls;return n;}
+ function show(id,yes){$(id).hidden=!yes;}
+ function invite(){return location.origin+path+'?join='+room.code;}
+ function soundUI(){const on=!!window.SanatanSound?.enabled;$('sound').textContent=on?'Sound on':'Sound off';$('sound').setAttribute('aria-pressed',String(on));}
+ $('sound').addEventListener('click',async()=>{const s=window.SanatanSound;if(s&&await s.set(!s.enabled))s.play('preview');soundUI();});
+ document.addEventListener('sg-sound-change',soundUI);soundUI();
+ function clock(){const n=room?.deadline?Math.max(0,Math.ceil((room.deadline-Date.now()-offset)/1000)):null;$('timer').textContent=n===null?'':n+'s';}
+ function render(r){if(room?.code===r.code&&r.revision<room.revision)return;const old=room,changed=!old||old.code!==r.code||old.round!==r.round||old.status!==r.status||old.myAnswer!==r.myAnswer;room=r;offset=r.now-Date.now();show('setup',false);show('game',true);$('room').textContent='Room '+r.code+' · '+r.count+' '+(r.count===1?'player':'players');show('invite',r.status!=='finished'&&r.host);if(r.host&&$('qr').dataset.code!==r.code){$('qr').dataset.code=r.code;$('qr').src=base+'/'+r.code+'/qr';}
+ $('round-title').textContent=r.status==='lobby'?'Waiting for players':r.status==='finished'?'Game complete!':'Question '+r.round+' of '+r.total;
+ $('progress').textContent=r.status==='lobby'?'Share the invitation to get started.':r.status==='finished'?'Thank you for playing together.':r.answeredCount+' of '+r.count+' players answered';clock();
+ if(changed){const focus=window.SanatanUI?.capture($('round'));$('clues').replaceChildren();for(const [symbol,label] of r.clues){const tile=text('div','','bg-clue'),icon=text('span',symbol,'bg-symbol');icon.setAttribute('aria-hidden','true');tile.append(icon,text('strong',label));$('clues').append(tile);}
+ $('options').replaceChildren();r.options.forEach((name,i)=>{const b=text('button',name,'secondary');b.id='bg-option-'+i;b.type='button';b.disabled=r.status!=='question'||r.myAnswer!==null;b.setAttribute('aria-pressed',String(r.myAnswer===i));if(r.status==='reveal'&&r.correct===i)b.classList.add('bg-correct');else if(r.status==='reveal'&&r.myAnswer===i)b.classList.add('bg-wrong');else if(r.myAnswer===i)b.classList.add('bg-selected');if(r.status==='reveal'&&r.correct===i)b.textContent+=' ✓';b.addEventListener('click',()=>act('answer',{option:i}));$('options').append(b);});
+ $('feedback').textContent=r.status==='reveal'?(r.myAnswer===null?'The answer is '+r.options[r.correct]+'.':r.myAnswer===r.correct?'Correct! +100 points':'The answer is '+r.options[r.correct]+'. Keep learning!'):r.status==='question'&&r.myAnswer!==null?'Answer locked. Waiting for the reveal.':'';
+ show('lesson',!!r.lesson);$('fact').textContent=r.lesson||'';
+ if(old&&old.code===r.code&&(old.status!==r.status||old.round!==r.round)){window.SanatanSound?.play(r.status==='reveal'?(r.myAnswer===r.correct?'correct':'reveal'):r.status==='finished'?'win':'clue');}
+ window.SanatanUI?.restore($('round'),focus);}
+ $('score').textContent='You: '+r.score+' pts';$('leaderboard').replaceChildren();let rank=0,previous=-1;r.leaderboard.forEach((p,i)=>{if(p.score!==previous){rank=i+1;previous=p.score;}const li=text('li','',p.mine?'bg-mine':'');li.append(text('span',String(rank)+'.'),text('span',p.name+(p.mine?' (you)':'')),text('strong',p.score+' pts'));$('leaderboard').append(li);});
+ show('start',r.host&&r.status==='lobby');show('reveal',r.host&&r.status==='question');show('next',r.host&&r.status==='reveal');$('next').textContent=r.round===r.total?'Finish game':'Next question';show('end',r.host&&r.status!=='finished');show('replay',r.host&&r.status==='finished');show('new',r.status==='finished');show('rematch',r.status==='finished'&&!!r.rematchCode&&!r.host);if(r.rematchCode)$('rematch').href=path+'?join='+r.rematchCode;
+ }
+ function open(r){requested=r.code;history.replaceState(null,'',path+'?join='+r.code);render(r);if(!poll)poll=setInterval(refresh,3000);}
+ async function refresh(){if(busy||!room)return;const code=room.code;try{const r=await api(base+'/'+code);if(room?.code===code)render(r);}catch(e){status(e.message);if(e.status===404||e.status===401){clearInterval(poll);poll=null;}}}
+ async function act(action,extra={}){if(busy||!room)return;if(action==='end'&&!confirm('End this game for everyone?'))return;busy=true;try{const r=await api(base+'/'+room.code,{action,round:room.round,revision:room.revision,...extra});status('');open(r);}catch(e){status(e.message);}finally{busy=false;}}
+ for(const id of ['start','reveal','next','end','replay'])$(id).addEventListener('click',()=>act(id));
+ async function submit(e,action){e.preventDefault();if(busy)return;busy=true;try{const b=Object.fromEntries(new FormData(e.currentTarget));const r=await api(base,{...b,action});status('');open(r);}catch(e){status(e.message);}finally{busy=false;}}
+ $('create').addEventListener('submit',e=>submit(e,'create'));$('join').addEventListener('submit',e=>submit(e,'join'));
+ async function copy(){try{await navigator.clipboard.writeText(invite());status('Invitation copied.');}catch{status('Share this link: '+invite());}}
+ $('copy').addEventListener('click',copy);$('share').addEventListener('click',async()=>{try{if(navigator.share)await navigator.share({title:'Guess the Bhagwan · Sanatan.games',text:'Join our family quiz!',url:invite()});else await copy();}catch(e){if(e.name!=='AbortError')await copy();}});
+ async function init(){try{profile=await api(base);$('create-button').disabled=!profile.signedIn;show('create-button',profile.signedIn);show('login',!profile.signedIn&&profile.googleEnabled);if(!profile.signedIn&&!profile.googleEnabled)$('login-note').textContent='Sign-in is currently unavailable. You can still join an existing game.';if(profile.displayName){$('create').elements.name.value=profile.displayName;$('join').elements.name.value=profile.displayName;}
+ $('rooms').replaceChildren();for(const r of profile.rooms){const link=text('a','Room '+r.code+' · '+r.status+' · '+r.count+' players','secondary');link.href=path+'?join='+r.code;$('rooms').append(link);}if(!profile.rooms.length)$('rooms').textContent='No games yet.';
+ if(/^\d{6}$/.test(requested)){$('join').elements.code.value=requested;show('create-panel',false);show('rooms-panel',false);show('other',true);if(profile.rooms.some(r=>r.code===requested))open(await api(base+'/'+requested));}
+ }catch(e){status(e.message);}}
+ setInterval(clock,250);init();
+})();
