@@ -147,6 +147,12 @@ Google organizer sign-in can return directly to `/admin/content`. If a guest bro
 - **Daily copies.** `DATA_DIR/backups/` keeps seven dated copies of `state.json`. They sit on the same volume, so they help undo a bad change but do not replace an off-volume backup.
 - Fonts (Baloo 2, Mukta) are self-hosted under the SIL Open Font License; see `public/fonts/OFL-LICENSES.txt`.
 
+## Staying signed in and guest history
+
+- `/signin` offers "I have an account" first (`existing=1`), which skips the age question. The callback refuses any account without `adultConfirmedAt` and sends new people to the age step; no account is opened before it.
+- A sign-in may take up to 60 minutes. The callback never opens a guest session, so a page loaded twice cannot replace the sign-in cookie. Sessions last 30 days and renew while people keep visiting. Organizer access still ends after 12 hours. A Private tab forgets every cookie when it closes.
+- Signing in to an existing account from a browser with guest history shows "Add this to your account?". `lib/guest-merge.js` moves games, points, practice, lessons and hearts, keeps the daily point limits, and deletes the guest profile in the same step so it cannot be added twice. "No, not mine" leaves the guest history for the next sign-out. A first sign-in still turns the guest into the new account directly.
+
 ## Guess the Bhagwan pictures and timer
 
 Clue pictures are familiar illustrations: some drawn for this site, some from Microsoft Fluent Emoji (MIT). `lib/clue-art.js` says which is which, only listed files are served, and the licence is at `/clues/LICENSE.txt`. Names use the respectful form (Maa, Bhagwan, Ji, Dev, Rani). The server owns the deadline: it scores the round and reveals the answer when time runs out, or as soon as everyone has answered.
