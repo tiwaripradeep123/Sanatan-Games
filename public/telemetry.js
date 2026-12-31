@@ -1,7 +1,7 @@
 'use strict';
 (async()=>{
  try{
-  const p=location.pathname;
+  if(navigator.globalPrivacyControl||navigator.doNotTrack==='1')return;const p=location.pathname;
   if(p.startsWith('/admin')||p==='/privacy'||new URLSearchParams(location.search).has('projector'))return;
   const section=p.startsWith('/play')||new URLSearchParams(location.search).has('room')?'play':p.startsWith('/learn')?'learn':p.startsWith('/connect')||p.startsWith('/community')?'connect':p.startsWith('/practice')||p==='/journey'?'journey':p==='/account'?'account':p==='/'?'home':null;
   if(!section)return;

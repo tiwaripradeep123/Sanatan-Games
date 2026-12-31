@@ -6,7 +6,7 @@
  async function api(url,body){const r=await fetch(url,body===undefined?{}:{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});const data=await r.json();if(!r.ok)throw Object.assign(Error(data.error||'Request failed'),{status:r.status});return data;}
  function text(tag,value,cls){const n=document.createElement(tag);n.textContent=value;if(cls)n.className=cls;return n;}
  function show(id,yes){$(id).hidden=!yes;}
- function invite(){return location.origin+path+'?join='+room.code;}
+ function invite(){return window.SanatanShare.invite('Guess the Bhagwan',path,room.code);}
  function soundUI(){const on=!!window.SanatanSound?.enabled;$('sound').textContent=on?'Sound on':'Sound off';$('sound').setAttribute('aria-pressed',String(on));}
  $('sound').addEventListener('click',async()=>{const s=window.SanatanSound;if(s&&await s.set(!s.enabled))s.play('preview');soundUI();});
  document.addEventListener('sg-sound-change',soundUI);soundUI();
@@ -21,7 +21,7 @@
  if(old&&old.code===r.code&&(old.status!==r.status||old.round!==r.round)){window.SanatanSound?.play(r.status==='reveal'?(r.myAnswer===r.correct?'correct':'reveal'):r.status==='finished'?'win':'clue');}
  window.SanatanUI?.restore($('round'),focus);}
  $('score').textContent='You: '+r.score+' pts';$('leaderboard').replaceChildren();let rank=0,previous=-1;r.leaderboard.forEach((p,i)=>{if(p.score!==previous){rank=i+1;previous=p.score;}const li=text('li','',p.mine?'bg-mine':'');li.append(text('span',String(rank)+'.'),text('span',p.name+(p.mine?' (you)':'')),text('strong',p.score+' pts'));$('leaderboard').append(li);});
- show('start',r.host&&r.status==='lobby');show('reveal',r.host&&r.status==='question');show('next',r.host&&r.status==='reveal');$('next').textContent=r.round===r.total?'Finish game':'Next question';show('end',r.host&&r.status!=='finished');show('replay',r.host&&r.status==='finished');show('new',r.status==='finished');show('rematch',r.status==='finished'&&!!r.rematchCode&&!r.host);if(r.rematchCode)$('rematch').href=path+'?join='+r.rematchCode;
+ show('win-share',r.status==='finished'&&r.leaderboard.some(p=>p.mine));if(!$('win-share').hidden)prepareWin();show('start',r.host&&r.status==='lobby');show('reveal',r.host&&r.status==='question');show('next',r.host&&r.status==='reveal');$('next').textContent=r.round===r.total?'Finish game':'Next question';show('end',r.host&&r.status!=='finished');show('replay',r.host&&r.status==='finished');show('new',r.status==='finished');show('rematch',r.status==='finished'&&!!r.rematchCode&&!r.host);if(r.rematchCode)$('rematch').href=path+'?join='+r.rematchCode;
  }
  function open(r){requested=r.code;history.replaceState(null,'',path+'?join='+r.code);render(r);if(!poll)poll=setInterval(refresh,3000);}
  async function refresh(){if(busy||!room)return;const code=room.code;try{const r=await api(base+'/'+code);if(room?.code===code)render(r);}catch(e){status(e.message);if(e.status===404||e.status===401){clearInterval(poll);poll=null;}}}
@@ -29,8 +29,14 @@
  for(const id of ['start','reveal','next','end','replay'])$(id).addEventListener('click',()=>act(id));
  async function submit(e,action){e.preventDefault();if(busy)return;busy=true;try{const b=Object.fromEntries(new FormData(e.currentTarget));const r=await api(base,{...b,action});status('');open(r);}catch(e){status(e.message);}finally{busy=false;}}
  $('create').addEventListener('submit',e=>submit(e,'create'));$('join').addEventListener('submit',e=>submit(e,'join'));
- async function copy(){try{await navigator.clipboard.writeText(invite());status('Invitation copied.');}catch{status('Share this link: '+invite());}}
- $('copy').addEventListener('click',copy);$('share').addEventListener('click',async()=>{try{if(navigator.share)await navigator.share({title:'Guess the Bhagwan · Sanatan.games',text:'Join our family quiz!',url:invite()});else await copy();}catch(e){if(e.name!=='AbortError')await copy();}});
+ $('copy').addEventListener('click',()=>window.SanatanShare.copy(invite().url,status));$('share').addEventListener('click',()=>window.SanatanShare.share(invite(),status));$('wa-invite').addEventListener('click',()=>window.SanatanShare.whatsapp(invite()));
+ let winKey='',winFile=null,winPending=null;
+ function prepareWin(){const own=room?.leaderboard.find(p=>p.mine);if(!own)return;const named=$('share-name').checked,key=JSON.stringify([room.code,room.score,named]);if(key===winKey)return;winKey=key;winFile=null;winPending=window.SanatanShare.card({game:'Guess the Bhagwan',slug:'guess-the-bhagwan',name:named?own.name:'',result:room.score+' points',detail:room.total+' questions'}).then(f=>{if(key===winKey)winFile=f;return f;});}
+ $('share-name').addEventListener('change',prepareWin);
+ function winData(){return {title:'Guess the Bhagwan · Sanatan.games',text:'I scored '+room.score+' points in Guess the Bhagwan! Play together on Sanatan.games.',url:location.origin+path};}
+ $('share-win').addEventListener('click',()=>window.SanatanShare.share(winData(),status,winFile));
+ $('wa-win').addEventListener('click',()=>window.SanatanShare.whatsapp(winData()));
+ $('save-win').addEventListener('click',async()=>{window.SanatanShare.save(winFile||await winPending,status);});
  async function init(){try{profile=await api(base);$('create-button').disabled=!profile.signedIn;show('create-button',profile.signedIn);show('login',!profile.signedIn&&profile.googleEnabled);if(!profile.signedIn&&!profile.googleEnabled)$('login-note').textContent='Sign-in is currently unavailable. You can still join an existing game.';if(profile.displayName){$('create').elements.name.value=profile.displayName;$('join').elements.name.value=profile.displayName;}
  $('rooms').replaceChildren();for(const r of profile.rooms){const link=text('a','Room '+r.code+' · '+r.status+' · '+r.count+' players','secondary');link.href=path+'?join='+r.code;$('rooms').append(link);}if(!profile.rooms.length)$('rooms').textContent='No games yet.';
  if(/^\d{6}$/.test(requested)){$('join').elements.code.value=requested;show('create-panel',false);show('rooms-panel',false);show('other',true);if(profile.rooms.some(r=>r.code===requested))open(await api(base+'/'+requested));}
