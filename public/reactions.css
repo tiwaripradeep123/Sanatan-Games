@@ -1,0 +1,11 @@
+.sg-reactions{display:flex;gap:.3rem;align-items:center;overflow-x:auto;max-width:100%;min-width:0;padding:4px;scrollbar-width:none}.sg-reactions::-webkit-scrollbar{display:none}.sg-reactions[hidden]{display:none!important}
+.sg-reactions .sg-react{flex:none;min-width:44px;min-height:44px;padding:.35rem;font-size:1.25rem;line-height:1;border:1px solid var(--line);border-radius:12px;background:var(--surface);color:var(--ink)}.sg-reactions .sg-chant{padding:.35rem .7rem;font-size:.95rem;white-space:nowrap}.sg-reactions .sg-react:active{transform:scale(.94)}
+.sg-reaction-host{position:relative}.card.call>.sg-reactions{width:100%;margin-top:.5rem}
+.sg-reaction-layer{position:absolute;inset:0;overflow:hidden;pointer-events:none;z-index:3;display:flex;flex-wrap:wrap;justify-content:center;align-content:flex-end;align-items:flex-end;gap:.35rem;padding:.65rem .65rem 3.75rem}
+/* While a clue is open, bubbles stay on the button row so nobody loses sight of the clue. */
+.sg-low .sg-reaction-layer{flex-wrap:nowrap;padding-bottom:.65rem;--rise:0px}.sg-low .sg-bubble{font-size:1.2rem}
+.sg-bubble{display:inline-flex;align-items:center;gap:.35rem;max-width:100%;font-size:1.6rem;line-height:1.2;border:1px solid #d8bd83;border-radius:40px;background:#fff8e8;color:#513517;padding:.25rem .6rem;box-shadow:0 4px 14px #261a2240;animation:sg-bubble 2.4s ease-out both}.sg-bubble small{font-size:.8rem;max-width:7rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sg-bubble-chant{font-size:1.05rem;font-weight:700;white-space:nowrap}
+@keyframes sg-bubble{0%{opacity:0;transform:translateY(10px) scale(.75)}12%{opacity:1;transform:translateY(-4px) scale(1.05)}75%{opacity:1}100%{opacity:0;transform:translateY(var(--rise,-56px))}}
+.reduce-motion .sg-bubble{animation:none!important}@media(prefers-reduced-motion:reduce){.sg-bubble{animation:none!important}}
+.mp-reactions .sg-reactions{flex:1 0 100%}.mp-reaction-float{flex-wrap:wrap;align-content:flex-end}.mp-bubble.sg-bubble-chant{font-size:1.05rem}
