@@ -35,17 +35,19 @@ test('a repeated or late callback never replaces the session cookie',async t=>{
  await get('/auth/google?existing=1',g);state.oauthFlows[hash('a'.repeat(64))].expires-=45*60000;
  assert.equal((await get('/?code=slow',g)).headers.get('location'),'/','45 minutes at Google is fine');
 });
-test('sign-in begins on the main address, and active sessions renew',async t=>{
+test('active sessions renew and expired ones stay closed',async t=>{
  const {state,get,post,guest,account,jar,signIn}=await setup(t);account();
  const s=jar(await signIn(guest('g','a'))).sg_session,key=hash(s),cookie='sg_session='+s;
  assert.deepEqual((await get('/api/nav-profile',cookie)).headers.getSetCookie(),[]);
  state.sessionExpiry[key]=Date.now()+5*DAY;assert.match((await get('/api/nav-profile',cookie)).headers.getSetCookie()[0],new RegExp('^sg_session='+s+'.*Max-Age=2592000'));assert.ok(state.sessionExpiry[key]>Date.now()+29*DAY);
  state.sessionExpiry[key]=Date.now()-1;assert.equal((await (await get('/api/nav-profile',cookie)).json()).signedIn,false,'an expired session is not revived');
 });
-test('requests on the old address go to the main one',async t=>{
- const {get}=await setup(t),http=require('node:http');const port=new URL((await get('/api/health')).url).port;
- const location=await new Promise((ok,no)=>http.get({host:'127.0.0.1',port,path:'/auth/google?return=/play',headers:{host:'old.example.com'}},r=>{r.resume();ok(r.headers.location);}).on('error',no));
- assert.equal(location,'https://example.com/auth/google?return=/play');
+test('sign-in starts on the address the visitor is using, even when APP_ORIGIN is another one',async t=>{
+ const {get}=await setup(t),http=require('node:http'),port=new URL((await get('/api/health')).url).port;
+ for(const host of ['old.example.com','example.com']){
+  const location=await new Promise((ok,no)=>http.get({host:'127.0.0.1',port,path:'/auth/google?existing=1',headers:{host}},r=>{r.resume();ok(r.headers.location);}).on('error',no));
+  assert.match(location,/^https:\/\/example\.supabase\.co\/auth\/v1\/authorize/,host);
+ }
 });
 function history(state){
  const now=Date.now(),old=now-3*DAY;
