@@ -21,6 +21,24 @@ const {chromium}=require('playwright'),axe=require('axe-core'),{createApp}=requi
     await page.evaluate(axe.source);const a=await page.evaluate(async()=>axe.run(document,{runOnly:{type:'tag',values:['wcag2a','wcag2aa','wcag21a','wcag21aa','wcag22aa']}}));for(const v of a.violations)violations.push({route,width:viewport.width,id:v.id,impact:v.impact,targets:v.nodes.map(n=>n.target),description:v.description});
    }
   }
+  // Real filter interaction with a deterministic catalog, including legacy tag spellings.
+  const sheets=[{id:'ganesh-sheet',title:'Ganesha coloring',tags:['ganesh'],age:{label:'4–8',min:4,max:8},media:{type:'application/pdf',url:'/api/printables/ganesh-sheet/media'}},{id:'festival-sheet',title:'Diwali lamps',tags:['Diwali'],age:{label:'All ages',min:0,max:120},media:{type:'application/pdf',url:'/api/printables/festival-sheet/media'}}];
+  await page.route('**/api/printables',r=>r.fulfill({json:{items:sheets}}));
+  await page.goto(base+'/learn/coloring');await page.locator('[data-topic="ganesha"]').click();
+  assert.equal(await page.locator('[data-topic="ganesha"]').getAttribute('aria-pressed'),'true');
+  assert.equal(await page.locator('#coloring-results article').count(),1);
+  assert.match(await page.locator('#coloring-results').innerText(),/Ganesha coloring/);
+  await page.locator('[data-topic="festivals"]').click();assert.match(await page.locator('#coloring-results').innerText(),/Diwali lamps/);
+  await page.locator('#coloring-search').fill('absent');assert.equal(await page.locator('#coloring-results article').count(),0);
+  await page.locator('#coloring-clear').click();assert.equal(await page.locator('#coloring-results article').count(),2);
+  assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth+1),false,'coloring topics overflow');
+  await page.unroute('**/api/printables');
+  await page.route('**/api/bhagwan',r=>r.fulfill({json:{signedIn:false,googleEnabled:true,rooms:[]}}));
+  await page.goto(base+'/play/guess-the-bhagwan');await page.locator('#bg-login').waitFor();
+  const buttonBox=await page.locator('#bg-login').evaluate(el=>{const s=getComputedStyle(el);return {height:el.getBoundingClientRect().height,display:s.display,align:s.justifyContent,decoration:s.textDecorationLine,radius:parseFloat(s.borderRadius)};});
+  assert.ok(buttonBox.height>=44&&buttonBox.display==='flex'&&buttonBox.align==='center'&&buttonBox.decoration==='none'&&buttonBox.radius>=10,JSON.stringify(buttonBox));
+  assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth+1),false,'Bhagwan setup overflows');
+  await page.unroute('**/api/bhagwan');
   await page.goto(base+'/learn/shlokas');await page.locator('main h1').waitFor();await page.keyboard.press('Tab');assert.equal(await page.evaluate(()=>document.activeElement.classList.contains('skip-link')),true);await page.keyboard.press('Enter');assert.equal(await page.evaluate(()=>document.activeElement.id),'learning-main');
   await page.locator('.profile-menu summary').focus();await page.keyboard.press('Enter');assert.equal(await page.locator('.profile-menu').getAttribute('open'),'');await page.keyboard.press('Escape');assert.equal(await page.locator('.profile-menu').getAttribute('open'),null);
   await page.locator('[data-open="karadarshanam"]').click();await page.waitForFunction(()=>document.activeElement.tagName==='H1');await page.locator('[data-action="back"]').click();assert.equal(await page.evaluate(()=>document.activeElement.dataset.open),'karadarshanam');

@@ -24,7 +24,24 @@ function progressStrip(){return '<div class="card learn-progress row between"><d
 function listFiltered(items){const term=query.trim().toLocaleLowerCase();return items.filter(l=>(!filter||l.category===filter)&&(!term||[l.title,l.summary,categories[l.category],audiences[l.audience]].join(' ').toLocaleLowerCase().includes(term)));}
 function renderResults(){const node=$('learn-results');if(node)node.innerHTML=grid(listFiltered(catalog));}
 let coloringTag='',coloringAge='',coloringSort='recent';
-function sheetTags(l){return Array.isArray(l.tags)&&l.tags.length?l.tags:['Uncategorized'];}
+const coloringGroups=[
+ ['Bhagwan',['Bhagwan','Ganesha','Hanuman','Krishna','Rama','Shiva','Vishnu','Durga','Lakshmi','Saraswati','Parvati']],
+ ['Stories & scriptures',['Ramayana','Mahabharata','Bhagavad Gita','Puranas']],
+ ['Festivals',['Festivals','Diwali','Holi','Navratri','Janmashtami','Shivaratri','Ram Navami']],
+ ['General themes',['Family','Animals','Nature','Mandir','Rangoli','Art','Meditation','Seva','Values','Culture']]
+];
+const topicKey=t=>String(t).trim().replace(/[_-]+/g,' ').replace(/\s+/g,' ').toLowerCase();
+const topicAliases=new Map(Object.entries({'ganesh':'Ganesha','ganapati':'Ganesha','ganpati':'Ganesha','ram':'Rama','shiv':'Shiva','deepavali':'Diwali','dipawali':'Diwali','navaratri':'Navratri','janmashtami':'Janmashtami','maha shivaratri':'Shivaratri','mahashivratri':'Shivaratri','shivratri':'Shivaratri','rama navami':'Ram Navami','bhagavadgita':'Bhagavad Gita','gita':'Bhagavad Gita','temple':'Mandir','temples':'Mandir','pets':'Animals','animal':'Animals','festival':'Festivals'}));
+const topicLabels=new Map(coloringGroups.flatMap(([,tags])=>tags.map(t=>[topicKey(t),t])));
+function canonicalTopic(t){const key=topicKey(t);return topicAliases.get(key)||topicLabels.get(key)||String(t).trim();}
+function sheetTags(l){const tags=(Array.isArray(l.tags)?l.tags:[]).map(canonicalTopic).filter(Boolean);return tags.length?[...new Map(tags.map(t=>[topicKey(t),t])).values()]:['Uncategorized'];}
+function hasTopic(l,key){if(!key)return true;const keys=sheetTags(l).map(topicKey);const broad=coloringGroups.find(([name])=>topicKey(name)===key&&['bhagwan','festivals'].includes(key));return broad?broad[1].some(t=>keys.includes(topicKey(t))):keys.includes(key);}
+function topicChip(key,label,items){const count=items.filter(l=>hasTopic(l,key)).length;return '<button type="button" class="coloring-topic" data-topic="'+esc(key)+'" aria-pressed="'+String(coloringTag===key)+'"'+(!count&&key?' disabled':'')+'>'+esc(label)+'</button>';}
+function coloringTopics(items){
+ const known=new Set(topicLabels.keys()),extra=[...new Map(items.flatMap(sheetTags).map(t=>[topicKey(t),t])).entries()].filter(([k])=>!known.has(k)).sort((a,b)=>a[1].localeCompare(b[1]));
+ const groups=[...coloringGroups.map(([name,tags])=>[name,tags.map(t=>[topicKey(t),t])]),['Other topics',extra]];
+ return '<section class="coloring-topics" aria-labelledby="coloring-topics-heading"><div class="row between"><h2 id="coloring-topics-heading">Browse by topic</h2>'+topicChip('','All topics',items)+'</div>'+groups.filter(([,tags])=>tags.some(([key])=>items.some(l=>hasTopic(l,key)))).map(([name,tags])=>'<div class="coloring-topic-group" role="group" aria-label="'+esc(name)+'"><h3>'+esc(name)+'</h3><div class="coloring-topic-list">'+tags.filter(([key])=>items.some(l=>hasTopic(l,key))).map(([key,label])=>topicChip(key,label,items)).join('')+'</div></div>').join('')+(!items.length?'<p class="small muted">Topics will appear as coloring sheets are added.</p>':'')+'</section>';
+}
 function printableCard(l){
  const id=safeId(l.id);if(!id)return '';const url=esc(l.media.url),pdf=l.media.type==='application/pdf',page='/learn/coloring/'+id,preview=l.previewUrl||(!pdf?l.media.url:null);
  const type=pdf?'PDF':({'image/png':'PNG','image/jpeg':'JPG','image/webp':'WebP'}[l.media.type]||'Image');
@@ -43,7 +60,7 @@ async function sharePrintable(id,title){
 function matchesAge(l){if(!coloringAge)return true;if(coloringAge==='unknown')return l.age?.min==null;const [min,max]=coloringAge.split('-').map(Number);return l.age?.min!=null&&l.age.max>=min&&l.age.min<=max;}
 function printableCards(items){
  const term=query.trim().toLocaleLowerCase();
- const matches=items.filter(l=>[l.title,l.summary,...sheetTags(l)].join(' ').toLocaleLowerCase().includes(term)&&(!coloringTag||sheetTags(l).some(t=>t.toLocaleLowerCase()===coloringTag))&&matchesAge(l));
+ const matches=items.filter(l=>[l.title,l.summary,...sheetTags(l)].join(' ').toLocaleLowerCase().includes(term)&&hasTopic(l,coloringTag)&&matchesAge(l));
  matches.sort((a,b)=>(coloringSort==='popular'?(b.downloads||0)-(a.downloads||0):coloringSort==='recent'?(b.addedAt||0)-(a.addedAt||0):0)||a.title.localeCompare(b.title));
  if(!items.length)return '<p class="empty">Coloring sheets are coming soon. Check back for new activities.</p>';
  if(!matches.length)return '<p class="empty">No matching coloring sheets. Try another filter or search.</p>';
@@ -51,11 +68,10 @@ function printableCards(items){
 }
 function renderPrintables(items){
  document.title='Free Coloring Pages | Sanatan Games';
- const tags=[...new Map(items.flatMap(sheetTags).map(t=>[t.toLocaleLowerCase(),t])).entries()].sort((a,b)=>a[1].localeCompare(b[1]));
- app.innerHTML=heading('Color & Create','Free printable coloring sheets for kids and families. Browse, download and print — no sign-in needed.','KIDS · PRINT · PLAY')+'<section class="card coloring-filters"><label class="label">Search coloring pages<input id="coloring-search" type="search" placeholder="Search by name or topic"></label><label class="label">Topic<select id="coloring-tag"><option value="">All topics</option>'+tags.map(([key,label])=>'<option value="'+esc(key)+'">'+esc(label)+'</option>').join('')+'</select></label><label class="label">Age group<select id="coloring-age"><option value="">All age groups</option><option value="3-5">3–5 years</option><option value="6-8">6–8 years</option><option value="9-12">9–12 years</option><option value="13-120">13+ years</option><option value="unknown">Age not specified</option></select></label><label class="label">Sort by<select id="coloring-sort"><option value="recent">Recently added</option><option value="popular">Most downloaded</option><option value="title">Name A–Z</option></select></label></section><div id="coloring-results" aria-live="polite">'+printableCards(items)+'</div>';
+ app.innerHTML=heading('Color & Create','Free printable coloring sheets for kids and families. Browse, download and print — no sign-in needed.','KIDS · PRINT · PLAY')+'<section class="card coloring-filters"><label class="label">Search coloring pages<input id="coloring-search" type="search" placeholder="Search by name or topic"></label><label class="label">Age group<select id="coloring-age"><option value="">All age groups</option><option value="3-5">3–5 years</option><option value="6-8">6–8 years</option><option value="9-12">9–12 years</option><option value="13-120">13+ years</option><option value="unknown">Age not specified</option></select></label><label class="label">Sort by<select id="coloring-sort"><option value="recent">Recently added</option><option value="popular">Most downloaded</option><option value="title">Name A–Z</option></select></label>'+coloringTopics(items)+'<button type="button" id="coloring-clear" class="secondary">Clear filters</button></section><div id="coloring-results" aria-live="polite">'+printableCards(items)+'</div>';
  app.setAttribute('aria-busy','false');
  const refresh=()=>$('coloring-results').innerHTML=printableCards(items);
- $('coloring-search').addEventListener('input',e=>{query=e.target.value;refresh();});$('coloring-tag').addEventListener('change',e=>{coloringTag=e.target.value;refresh();});$('coloring-age').addEventListener('change',e=>{coloringAge=e.target.value;refresh();});$('coloring-sort').addEventListener('change',e=>{coloringSort=e.target.value;refresh();});
+ $('coloring-search').addEventListener('input',e=>{query=e.target.value;refresh();});app.querySelector('.coloring-topics').addEventListener('click',e=>{const chip=e.target.closest('button[data-topic]');if(!chip)return;coloringTag=coloringTag===chip.dataset.topic?'':chip.dataset.topic;app.querySelectorAll('[data-topic]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.topic===coloringTag)));refresh();});$('coloring-clear').addEventListener('click',()=>{query=coloringTag=coloringAge='';coloringSort='recent';$('coloring-search').value='';$('coloring-age').value='';$('coloring-sort').value='recent';app.querySelectorAll('[data-topic]').forEach(b=>b.setAttribute('aria-pressed',String(!b.dataset.topic)));refresh();});$('coloring-age').addEventListener('change',e=>{coloringAge=e.target.value;refresh();});$('coloring-sort').addEventListener('change',e=>{coloringSort=e.target.value;refresh();});
 }
 function renderCatalog(){
  active=null;notify('');let html='';
