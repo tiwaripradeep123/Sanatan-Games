@@ -13,6 +13,9 @@ test('New Year shows in the calendar page but not in the Hindu festival download
  assert.deepEqual(FESTIVALS.slice(0,2).map(f=>f.date),['2026-12-31','2027-01-01']);assert.doesNotMatch(calendar(),/New Year/);
 });
 test('shared card links have their own preview picture',()=>{
- assert.match(describe('<title>x</title>','/new-year'),/og:image" content="https:\/\/sanatan\.games\/new-year\.png"/);assert.match(describe('<title>x</title>','/play'),/\/share\.png"/);
- assert.ok(fs.existsSync(path.join(__dirname,'../public/new-year.png')));
+ assert.match(describe('<title>x</title>','/new-year'),/og:image" content="https:\/\/sanatan\.games\/new-year-wish\.png"/);assert.match(describe('<title>x</title>','/play'),/\/share\.png"/);
+ assert.ok(fs.existsSync(path.join(__dirname,'../public/new-year-wish.png')));
+});
+test('sharing sends the picture alone, so apps post the card and not a link preview',()=>{
+ assert.match(code,/navigator\.share\(\{files:\[file\]\}\)/);assert.doesNotMatch(code,/Make your own card/);
 });
