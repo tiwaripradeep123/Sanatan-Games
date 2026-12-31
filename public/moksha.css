@@ -41,3 +41,5 @@
 @media(max-width:360px){#mp-game .mp-turn-bar{grid-template-columns:minmax(0,1fr)}.mp-turn-actions{justify-content:stretch}.mp-turn-actions button{flex:1}.mp-room-head h2{flex:1 1 100%}}
 .reduce-motion #mp-dice.rolling .mp-cube,.reduce-motion #mp-dice.settled,.reduce-motion .mp-bubble{animation:none!important}
 @media(prefers-reduced-motion:reduce){#mp-dice.rolling .mp-cube,#mp-dice.settled,.mp-bubble{animation:none!important}}
+
+[data-snake-color='0']{--snake:#ad382b}[data-snake-color='1']{--snake:#9a6413}[data-snake-color='2']{--snake:#674494}[data-snake-color='3']{--snake:#286f5e}[data-snake-color='4']{--snake:#245d91}[data-snake-color='5']{--snake:#73614b}[data-snake-color='6']{--snake:#85516e}
