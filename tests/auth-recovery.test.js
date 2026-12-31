@@ -22,7 +22,9 @@ test('existing account recovery preserves guest progress and never grants guest 
  state.tokens[key]=guest;state.googleAccounts[uid]=account;state.activityPreferences[guest]={inhale:4};state.adminSessions[key]=now+60000;
  async function req(p,cookie,post=false){return originalFetch(base+p,{redirect:'manual',headers:cookie?{cookie}:{},...(post?{method:'POST'}:{})});}
  const guestCookie='sg_session='+token;
- let r=await req('/auth/google?return=content',guestCookie);assert.equal(r.status,303);
+ let r=await req('/auth/google?return=content',guestCookie);assert.match(r.headers.get('location'),/^\/signin\?/);
+ assert.equal((await originalFetch(base+'/api/auth/age',{method:'POST',headers:{cookie:guestCookie,'Content-Type':'application/json'},body:JSON.stringify({month:1,year:1980,consent:true})})).status,200);
+ r=await req('/auth/google?return=content',guestCookie);assert.equal(r.status,303);
  assert.equal(new URL(r.headers.get('location')).searchParams.get('prompt'),'select_account');
  r=await req('/auth/callback?code=first',guestCookie);assert.equal(r.status,303);const next=new URL(r.headers.get('location'),base);assert.equal(next.pathname,'/admin/content');assert.match(next.searchParams.get('authNotice'),/Guest progress remains separate/);assert.equal(state.tokens[key],guest);
  assert.equal((await req('/api/admin/learning',guestCookie)).status,403);

@@ -44,7 +44,7 @@ test('Moksha HTTP endpoints preserve existing accounts, privacy and Journey inte
  await new Promise(r=>server.listen(0,'127.0.0.1',r));t.after(async()=>{server.closeAllConnections();await new Promise(r=>server.close(r));fs.rmSync(dir,{recursive:true,force:true});});
  const base='http://127.0.0.1:'+server.address().port;async function req(p,cookie,b){return fetch(base+p,{headers:{...(cookie?{cookie}:{}),...(b?{'Content-Type':'application/json'}:{})},...(b?{method:'POST',body:JSON.stringify(b)}:{})});}
  let a=await req('/api/moksha');const guest=a.headers.get('set-cookie').split(';')[0];assert.equal((await a.json()).boards[100].length,15);
- const hostToken='a'.repeat(64),key=createHash('sha256').update(hostToken).digest('hex');store.state.profiles.host={id:'host',name:'Host',googleId:'test-identity'};store.state.tokens[key]='host';const host='sg_session='+hostToken;
+ const hostToken='a'.repeat(64),key=createHash('sha256').update(hostToken).digest('hex');store.state.profiles.host={id:'host',name:'Host',googleId:'test-identity',adultConfirmedAt:'2026-12-31'};store.state.tokens[key]='host';const host='sg_session='+hostToken;
  assert.equal((await req('/api/moksha',guest,{action:'create',mode:'online',size:36,capacity:2})).status,401);
  a=await req('/api/moksha',host,{action:'create',mode:'online',size:36,capacity:2,name:'Host'});assert.equal(a.status,201);let r=await a.json();const c=r.code;
  assert.equal((await req('/api/moksha/'+c,guest)).status,404);

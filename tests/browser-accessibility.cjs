@@ -9,7 +9,7 @@ const {chromium}=require('playwright'),axe=require('axe-core'),{createApp}=requi
  browser=await chromium.launch({headless:true});const violations=[];
  for(const viewport of [{width:1280,height:900},{width:390,height:844},{width:320,height:740}]){
   const page=await browser.newPage({viewport,bypassCSP:true});const errors=[];page.on('pageerror',e=>errors.push(e.message));
-  for(const route of ['/','/play','/play/moksha-patam','/learn','/learn/shlokas','/learn/kids','/learn/coloring','/practice','/practice/box-breathing','/practice/alternate-nostril','/connect','/community/ideas','/account','/journey']){
+  for(const route of ['/','/play','/play/moksha-patam','/learn','/learn/shlokas','/learn/kids','/learn/coloring','/practice','/practice/box-breathing','/practice/alternate-nostril','/connect','/community/ideas','/account','/journey','/play/today','/play/bhakti-tambola','/festivals','/festivals/makar-sankranti','/festivals/makar-sankranti/kite','/learn/shlokas/vakratunda','/signin','/privacy']){
    console.log('Checking '+viewport.width+'px '+route);await page.goto(base+route);try{await page.locator('main h1:visible').first().waitFor({timeout:10000});}catch(e){throw Error(route+' at '+viewport.width+'px: '+e.message+'; browser errors: '+errors.join('; ')+'; main: '+(await page.locator('main').innerText()).slice(0,200));}
    await page.waitForFunction(()=>!Array.from(document.querySelectorAll('main[aria-busy=true],main [aria-busy=true]')).some(e=>e.getClientRects().length>0),{},{timeout:10000}).catch(e=>{throw Error(route+' at '+viewport.width+'px: visible content did not finish loading; browser errors: '+errors.join('; '));});
    assert.equal(await page.locator('.site-nav a').count(),5,route);

@@ -135,3 +135,13 @@ The app verifies the root and recursively lists up to 200 supported files with d
 ### Google sign-in recovery and coloring access
 
 Google organizer sign-in can return directly to `/admin/content`. If a guest browser contains activity and the selected Google identity already has its own profile, the first attempt reports that conflict; an explicit retry with the existing account preserves the separate guest session in a secure, HTTP-only browser cookie and restores it on Google account sign-out. Neither profile is merged or deleted, and guest organizer grants are cleared. Google accounts without a verified organizer grant cannot access content settings. The content manager shows the coloring source first and offers a direct Drive-folder link even when server-side Drive access is not configured. The public coloring catalog is also linked from the homepage.
+
+## v0.11.0 — New home, festivals, adult accounts and one hosted game at a time
+
+- **Accounts are for adults.** `/auth/google` first sends people to `/signin`, which asks for a birth month and year plus consent. Only the result is stored: `adultConfirmedAt` on the account, or a 24-hour mark on a browser that did not pass. Existing accounts are asked once. The month and year are never stored or logged.
+- **Hosting.** Rooms that others join by code (Bhakti Tambola, online Moksha Patam, Guess the Bhagwan) need a signed-in adult, one open room per person across all games (`lib/hosting.js`). Guests join by code. Solo and pass-and-play stay open to everyone. When Google sign-in is off, the organizer code still creates Tambola rooms.
+- **New pages.** `/play/today` (five questions, the same for everyone that day), `/play/kite-quiz`, `/play/bhakti-tambola`, `/festivals`, `/festivals/makar-sankranti`, `/festivals/makar-sankranti/kite` (printable), `/learn/shlokas/vakratunda`, `/festivals.ics`, `/robots.txt`, `/sitemap.xml`. Festival dates live in `lib/festivals.js` and need a review each year; Diwali 2027 stays out of the calendar file until its date is confirmed.
+- **Days follow the visitor.** The `sg_tz` cookie holds the browser's time zone, so streaks and daily limits change at local midnight.
+- **Deleting an account** at `/account` removes personal data and shows the person as "Former player" in shared games. The Supabase sign-in record is queued in `authDeletions` and removed only when `SUPABASE_SECRET_KEY` is set on the server.
+- **Daily copies.** `DATA_DIR/backups/` keeps seven dated copies of `state.json`. They sit on the same volume, so they help undo a bad change but do not replace an off-volume backup.
+- Fonts (Baloo 2, Mukta) are self-hosted under the SIL Open Font License; see `public/fonts/OFL-LICENSES.txt`.
