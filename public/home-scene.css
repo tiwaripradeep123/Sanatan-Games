@@ -14,7 +14,7 @@ html .sky-home{background:var(--s1)!important;padding-bottom:0!important}
 @media(max-width:750px){.sky-home .site-nav{transform:translateY(110%);visibility:hidden;transition:transform .25s,visibility .25s}.sky-home.hs-past .site-nav{transform:none;visibility:visible}}
 .sky-home main{max-width:none;width:auto;margin:0;padding:0}
 .sky-home footer{margin:0;padding:1.5rem 1rem calc(1.5rem + var(--bottom-nav-space) + env(safe-area-inset-bottom,0px));background:var(--paper)}
-.hs{--h:clamp(570px,calc(100svh - 64px),830px);position:relative;overflow:hidden;height:var(--h);background:linear-gradient(var(--s1),var(--s2) 30%,var(--s3) 58%);font-family:var(--hs-font);color:var(--sky-ink)}
+.hs{--h:clamp(600px,calc(100svh - 64px),830px);position:relative;overflow:hidden;height:var(--h);background:linear-gradient(var(--s1),var(--s2) 30%,var(--s3) 58%);font-family:var(--hs-font);color:var(--sky-ink)}
 .hs-stage{position:absolute;right:0;left:0;margin:auto;width:min(100%,470px);top:calc(74px + (var(--h) - 600px)*.45)}
 .hs-art{display:block;width:100%;height:auto;overflow:visible}
 .hs-pin{position:absolute;display:flex;align-items:center;height:44px;padding:2px 16px 0;border-radius:22px;background:var(--pin);color:var(--pin-ink);font-weight:700;font-size:1.06rem;text-decoration:none;white-space:nowrap}
