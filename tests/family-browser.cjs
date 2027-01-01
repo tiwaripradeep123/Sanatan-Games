@@ -64,6 +64,11 @@ const shots=process.env.FAMILY_SHOTS;
   await play('Me','2468');assert.equal(await headerFace(),'Me');
   await page.goto(base+'/learn/shlokas/vakratunda');await page.locator('.ask-tonight').waitFor();await check('15-deeper');
 
+  // Home shows the same faces. One tap changes the player, and a child needs the PIN page to go back.
+  await page.goto(base+'/');await page.locator('#home-who button').nth(2).waitFor();assert.equal(await page.locator('#home-who [aria-pressed=true]').getAttribute('aria-label'),'Me');
+  if(shots)await page.screenshot({path:path.join(shots,'18-home.png')});for(const width of [320,390]){await page.setViewportSize({width,height:740});assert.equal(await page.evaluate(()=>{const r=document.getElementById('home-who').getBoundingClientRect();return [...document.querySelectorAll('.hs-pin,.hs-cta')].some(e=>{const b=e.getBoundingClientRect();return b.top<r.bottom&&b.bottom>r.top&&b.left<r.right&&b.right>r.left;});}),false,'faces cover something at '+width);if(shots)await page.screenshot({path:path.join(shots,'18-home-'+width+'.png')});}await page.setViewportSize({width:390,height:844});
+  await page.locator('#home-who [aria-label="Mithu"]').click();await h1('Mithu’s path');await page.goto(base+'/');await page.locator('#home-who [aria-label="Me"]').click();await h1('Who is playing?');await play('Me','2468');
+
   // A break of half an hour asks again. A room link never does.
   await page.evaluate(()=>localStorage.setItem('sg-last-seen','1'));
   await page.addInitScript(()=>{if(sessionStorage.getItem('old')){sessionStorage.removeItem('old');localStorage.setItem('sg-last-seen','1');}});
