@@ -41,8 +41,8 @@ async function fillHome(){
  const [month,day]=festivalDate(next);box.innerHTML=`<a class="festival-card" href="${e(next.url||'/festivals')}"><span class="date-tile"><small>${e(month)}</small><b>${e(day)}</b></span><span class="festival-copy"><strong>${e(next.name)}</strong><small>${e(howFar(next.date,cal.today))}. ${e(next.about)}.</small></span></a>`;
 }
 document.addEventListener('sg-place-change',()=>void fillHome());
-// The new Home is a preview for now. To make it the real one, add '/' here.
-const SKY_HOME=['/preview/home'];
+// Pages that show the new Home. Take '/' out to bring the earlier Home back.
+const SKY_HOME=['/','/preview/home'];
 function landingView(){
  if(SKY_HOME.includes(location.pathname)){document.body.classList.add('sky-home');app.innerHTML=authFeedback()+window.SanatanHome.html(KITES);window.SanatanHome.start(profile);void fillHome();return;}
  app.innerHTML=`${authFeedback()}${hostCard(profile?.hosting)}${resumeList()}<div class="home-grid">${window.SanatanNewYear?.hero()||`<section class="today-hero">${KITES}<p class="today-label">Today’s five</p><h1 id="today-headline">Five questions for the whole family</h1><p class="today-copy">Five quick questions. The same five for everyone, new every day.</p><p><a class="sun-button" href="/play/today">Play now</a></p><p class="small">No sign-in. About two minutes.</p></section>`}${window.SanatanSankalp?.tile()||''}

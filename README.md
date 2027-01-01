@@ -182,3 +182,7 @@ Finishing a game, Today's five, a lesson or a breathing practice lets a player p
 Guess the Bhagwan now saves each player's result when the game ends (25 XP for taking part, up to 35 a day), and Today's five saves the first try of each day (15 XP). Both appear in My Journey. Picks and results are kept in `state.json` (`storyCards`, `cardOffers`, `bhagwanResults`, `dailyResults`), move with a guest who signs in, and are removed when an account is deleted.
 
 Makar Sankranti adds three festival cards on its own page: read the story, finish the kite quiz, and make something. They can be earned at any time and do not use up a daily pick. `EXTRA` in `lib/cards.js` holds them.
+
+## Moksha Patam boards
+
+There are two boards: Moksha Patam (54 squares) and Lotus Pond (28 pads, for kids). `lib/moksha.js` holds the links and rules; `public/moksha-boards.js` holds the drawing, with a searched path for every snake and ladder so that none crosses a number, a name or another path. Change both together: `tests/moksha.test.js` checks that they agree and measures the gaps. The 36, 64 and 100 square boards are retired. A room that began on one keeps its links and can be finished, and its rematch uses the 54-square board.
