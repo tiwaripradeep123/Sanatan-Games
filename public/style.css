@@ -26,3 +26,6 @@ progress{accent-color:var(--green);height:10px}@media(max-width:700px){.player-l
 a:is(.primary,.secondary,.quiet,.danger){display:inline-flex;align-items:center;justify-content:center;min-height:44px;max-width:100%;min-width:0;padding:.75rem 1rem;border:1px solid transparent;border-radius:10px;font:inherit;font-weight:700;line-height:1.4;text-decoration:none;text-align:center;white-space:normal;overflow-wrap:anywhere;cursor:pointer}
 a.primary{color:#fff}a.secondary{color:var(--ink);border-color:var(--line)}a.quiet{padding:.5rem .65rem;color:var(--saffron)}a.danger{border-color:#edc5bb}
 a:is(.primary,.secondary,.quiet,.danger):hover{filter:brightness(.96)}
+/* Long player lists: phones show the first ten rows plus your own, and a button opens the rest. */
+.top-list-more{display:none}
+@media(max-width:700px){.top-list:not(.show-all)>li:nth-child(n+11):not(.mine){display:none}.top-list:not(.show-all)>li.mine:nth-child(n+12){border-top:2px dashed var(--line)}.top-list-more:not([hidden]){display:block;width:100%;margin-top:12px}}

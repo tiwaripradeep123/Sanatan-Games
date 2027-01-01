@@ -6,6 +6,8 @@
  async function api(url,body){const r=await fetch(url,body===undefined?{}:{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});const data=await r.json();if(!r.ok)throw Object.assign(Error(data.error||'Request failed'),{status:r.status,hosting:data.hosting,needsAge:data.needsAge});return data;}
  function text(tag,value,cls){const n=document.createElement(tag);n.textContent=value;if(cls)n.className=cls;return n;}
  function show(id,yes){$(id).hidden=!yes;}
+ function allLabel(){const on=$('leaderboard').classList.contains('show-all');$('all').textContent=on?'Show top 10':'Show all '+room.leaderboard.length+' players';$('all').setAttribute('aria-expanded',String(on));}
+ $('all').addEventListener('click',()=>{$('leaderboard').classList.toggle('show-all');allLabel();});
  function invite(){return window.SanatanShare.invite('Guess the Bhagwan',path,room.code);}
  function soundUI(){const on=!!window.SanatanSound?.enabled;$('sound').textContent=on?'Sound on':'Sound off';$('sound').setAttribute('aria-pressed',String(on));}
  $('sound').addEventListener('click',async()=>{const s=window.SanatanSound;if(s&&await s.set(!s.enabled))s.play('preview');soundUI();});
@@ -24,7 +26,7 @@
  show('lesson',!!r.lesson);$('fact').textContent=r.lesson||'';
  if(old&&old.code===r.code&&(old.status!==r.status||old.round!==r.round)){if(r.status==='reveal'&&r.myAnswer===r.correct)requestAnimationFrame(()=>window.SanatanBurst?.($('round')));window.SanatanSound?.play(r.status==='reveal'?(r.myAnswer===r.correct?'correct':'reveal'):r.status==='finished'?'win':'clue');}
  window.SanatanUI?.restore($('round'),focus);}
- $('score').textContent='You: '+r.score+' pts';$('leaderboard').replaceChildren();let rank=0,previous=-1;r.leaderboard.forEach((p,i)=>{if(p.score!==previous){rank=i+1;previous=p.score;}const li=text('li','',p.mine?'bg-mine':'');li.append(text('span',String(rank)+'.'),text('span',p.name+(p.mine?' (you)':'')),text('strong',p.score+' pts'));$('leaderboard').append(li);});
+ $('score').textContent='You: '+r.score+' pts';$('leaderboard').replaceChildren();let rank=0,previous=-1;r.leaderboard.forEach((p,i)=>{if(p.score!==previous){rank=i+1;previous=p.score;}const li=text('li','',p.mine?'bg-mine mine':'');li.append(text('span',String(rank)+'.'),text('span',p.name+(p.mine?' (you)':'')),text('strong',p.score+' pts'));$('leaderboard').append(li);});show('all',r.leaderboard.length>10);allLabel();
  show('win-share',r.status==='finished'&&r.leaderboard.some(p=>p.mine));if(!$('win-share').hidden)prepareWin();show('start',r.host&&r.status==='lobby');show('reveal',r.host&&r.status==='question');show('next',r.host&&r.status==='reveal');$('next').textContent=r.round===r.total?'Finish game':'Next question';show('end',r.host&&r.status!=='finished');show('replay',r.host&&r.status==='finished');show('new',r.status==='finished');show('rematch',r.status==='finished'&&!!r.rematchCode&&!r.host);if(r.rematchCode)$('rematch').href=path+'?join='+r.rematchCode;
  }
  function open(r){if(room?.code!==r.code)reactions?.clear();requested=r.code;history.replaceState(null,'',path+'?join='+r.code);render(r);showReactions(room);if(!poll)poll=setInterval(refresh,3000);}
