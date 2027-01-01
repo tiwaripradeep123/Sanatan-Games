@@ -37,7 +37,7 @@
    anchor.insertAdjacentElement('afterbegin',box);
   }catch{/* The result is saved either way. */}
  }
- window.SanatanFamily={header,saved};
+ window.SanatanFamily={header,saved,face};
 
  const app=document.getElementById('family-app');if(!app)return;
  let data=null;
@@ -46,7 +46,7 @@
  const pinField=(id,label)=>'<label for="'+id+'">'+label+'</label><input class="pin-input" id="'+id+'" name="pin" type="password" inputmode="numeric" autocomplete="off" maxlength="4" pattern="[0-9]{4}" required>';
 
  /* Who is playing? */
- async function play(player,pin){await api({action:'play',player,...(pin?{pin}:{})});location.assign(back());}
+ async function play(player,pin){await api({action:'play',player,...(pin?{pin}:{})});location.assign(back()==='/'&&player!=='me'?'/learn/path':back());}
  function askPin(){
   show('<form class="pin-form" novalidate><h1>Grown-up PIN</h1>'+pinField('pin','Enter your four numbers')+'<p class="family-error" role="alert"></p><button class="family-button deep" type="submit">Continue</button><p><button type="button" class="plain-link" data-back>Back</button></p><p>Forgot it? <button type="button" class="plain-link" data-out>Sign out</button> then sign in with Google and choose a new one.</p></form>',false);
   const f=app.querySelector('form'),error=app.querySelector('.family-error');f.elements.pin.focus();
@@ -65,12 +65,12 @@
  /* Your family */
  const some=(n,one,many)=>n?[n+' '+(n===1?one:many)]:[];
  function kid(p){
-  const names=Array.from({length:7},(_,i)=>{const d=new Date();d.setDate(d.getDate()+i-6);return d.toLocaleDateString('en-US',{weekday:'short'});}),x=p.earned,done=[...some(x.lessons,'lesson','lessons'),...some(x.games,'game','games'),...some(x.practices,'practice','practices'),...some(x.stories,'story kept','stories kept')],days=p.week.filter(Boolean).length;
+  const names=Array.from({length:7},(_,i)=>{const d=new Date();d.setDate(d.getDate()+i-6);return d.toLocaleDateString('en-US',{weekday:'short'});}),x=p.earned,done=[...some(x.steps,'shloka step','shloka steps'),...some(x.lessons,'lesson','lessons'),...some(x.games,'game','games'),...some(x.practices,'practice','practices'),...some(x.stories,'story kept','stories kept')],days=p.week.filter(Boolean).length;
   return '<section class="kid-card"><div class="kid-head">'+face(p,56)+'<div><h2>'+esc(p.name)+'</h2><p>'+esc(LEVELS.find(l=>l[0]===p.level)[1])+'</p></div><button type="button" class="plain-link" data-edit="'+esc(p.id)+'" aria-label="Edit '+esc(p.name)+'">Edit</button></div><p class="sr-only">Played on '+days+' of the last 7 days.</p><ul class="kid-week" aria-hidden="true">'+p.week.map((on,i)=>'<li><i'+(on?' class="on"':'')+'></i>'+names[i]+'</li>').join('')+'</ul><p>'+(done.length?done.join(', '):'Nothing finished yet. Tap '+esc(p.name)+'’s face to start.')+'</p></section>';
  }
  function family(note=''){
   if(!data.children.length){show('<section class="family start"><h1>Play as a family</h1><p>Add your children and each one gets a face to tap, a place to start and progress of their own. They never need a phone, an email or a password.</p><button type="button" class="family-button" data-add>Add a child</button></section>');}
-  else show('<section class="family"><h1>Your family</h1>'+data.children.map(kid).join('')+'<button type="button" class="family-button" data-add>Add a child</button><a class="family-button" href="/players">Who is playing?</a><section class="grown-card"><h2>Your PIN</h2><p>Children need it to change to your face.</p><button type="button" class="family-button" data-pin>Change PIN</button></section></section>');
+  else show('<section class="family"><h1>Your family</h1>'+data.children.map(kid).join('')+'<button type="button" class="family-button" data-add>Add a child</button><a class="family-button" href="/players">Who is playing?</a><section class="grown-card"><h2>Learn it too</h2><p>Your children walk through Vakratunda one line at a time. Read it word by word, with a question to ask tonight.</p><a class="family-button" href="/learn/shlokas/vakratunda">Read Vakratunda</a></section><section class="grown-card"><h2>Your PIN</h2><p>Children need it to change to your face.</p><button type="button" class="family-button" data-pin>Change PIN</button></section></section>');
   const status=document.createElement('p');status.setAttribute('role','status');status.textContent=note;if(note)app.prepend(status);
   app.querySelector('[data-add]').addEventListener('click',()=>form());
   app.querySelector('[data-pin]')?.addEventListener('click',newPin);

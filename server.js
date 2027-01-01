@@ -17,6 +17,7 @@ const {createAdminEnrollment,nameOf}=require('./lib/google-profile');
 const {createHosting}=require('./lib/hosting'),{createAccounts}=require('./lib/account'),{daily,kite,createDaily}=require('./lib/daily'),{createCards,TAMBOLA}=require('./lib/cards'),festivals=require('./lib/festivals');
 const {createGuestMerge}=require('./lib/guest-merge');
 const {createFamily}=require('./lib/family');
+const {createShlokaPath,deeper}=require('./lib/shloka-path');
 const {describe,robots,sitemap}=require('./lib/pages'),{sendFile}=require('./lib/static-files'),{localDay,zoneFromCookie,festivalZone}=require('./lib/local-day');
 const tambola=require('./games/tambola');const games={tambola};
 const sha=s=>createHash('sha256').update(s).digest('hex');
@@ -35,7 +36,7 @@ function createApp(env=process.env){
   allowedOrigins.add(value);
  }
  const maxPlayers=Math.max(1,Math.min(1000,Number(env.MAX_PLAYERS)||300));const store=createStore(env.DATA_DIR||path.join(__dirname,'data')),state=store.state,archive=createArchive(store,env);const clients=new Map(),rate=new Map(),rewards=createRewards(store),cards=createCards(store),todays=createDaily(store,{onFinish:cards.offer}),learning=createLearning(store,env.DATA_DIR||path.join(__dirname,'data')),drive=createDriveImporter(env),community=createCommunity(store),wishes=createWishes(store),telemetry=createTelemetry(store),moksha=createMoksha(store,{onFinish:cards.offer,canHost:id=>hosting.assertFree(id)}),bhagwan=createBhagwan(store,{onFinish:cards.offer,capacity:maxPlayers,canHost:id=>hosting.assertFree(id)});
- const hosting=createHosting(state),accounts=createAccounts(store),guestMerge=createGuestMerge(store),family=createFamily(store,{env,accounts});try{store.backup();}catch(e){console.error('Daily copy failed:',e.message);}
+ const hosting=createHosting(state),accounts=createAccounts(store),guestMerge=createGuestMerge(store),family=createFamily(store,{env,accounts,path:()=>shlokaPath}),shlokaPath=createShlokaPath(store,{rewards,published:id=>learning.list().some(x=>x.id===id)});try{store.backup();}catch(e){console.error('Daily copy failed:',e.message);}
  const coloring=createColoring(store,env.DATA_DIR||path.join(__dirname,'data'),env,{legacySource:learning.findColoringSource});
  function publicPrintables(){return [...coloring.list(),...learning.printables().filter(x=>!coloring.manages(x.id))];}
  function publicPrintable(id){if(coloring.manages(id)||id.startsWith('sheet-'))return coloring.detail(id);return learning.printable(id);}
@@ -63,7 +64,7 @@ function createApp(env=process.env){
  function renew(req,res,p){const left=(state.sessionExpiry[p.sessionKey]||0)-Date.now();if(!(p.signedIn||p.child)||left<=0||left>sessionAge*500)return;state.sessionExpiry[p.sessionKey]=Date.now()+sessionAge*1000;store.save();addAuthCookie(res,authCookie('sg_session',sessionToken(req),sessionAge));}
  // The only link between a guest and an account is the random code already in this browser's sg_guest_resume cookie.
  function heldGuest(req,p){const token=p.signedIn&&guestResumeToken(req),key=token&&sha(token),id=key&&state.tokens[key],guest=id&&state.profiles[id];return guest&&!guest.googleId&&id!==p.id&&(!state.sessionExpiry[key]||state.sessionExpiry[key]>Date.now())?guest:null;}
- function earned(id,tz){const history=gameHistory({id}),x=rewards.progress(id,history,Date.now(),tz);return {games:history.length,points:x.xp,practices:x.practice.sessions+x.alternate.sessions,lessons:x.learning.count,stories:cards.count(id)};}
+ function earned(id,tz){const history=gameHistory({id}),x=rewards.progress(id,history,Date.now(),tz);return {games:history.length,points:x.xp,practices:x.practice.sessions+x.alternate.sessions,lessons:x.learning.count,steps:shlokaPath.count(id),stories:cards.count(id)};}
  function guestOffer(req,p){const guest=heldGuest(req,p);if(!guest||guest.notFor?.includes(p.id))return null;const x=earned(guest.id,p.tz),playing=Object.values(state.rooms).some(r=>r.status!=='finished'&&r.players[guest.id])||moksha.list(guest.id).length>0||bhagwan.list(guest.id).some(r=>r.status!=='finished');return x.games||x.points||x.practices||x.lessons||x.stories||playing?{...x,playing}:null;}
  function redirect(res,url){res.writeHead(303,{'Location':url,'Cache-Control':'no-store','Referrer-Policy':'no-referrer'});res.end();}
  function returnPath(value){const legacy={admin:'/admin',content:'/admin/content',account:'/account'};const p=Object.hasOwn(legacy,value)?legacy[value]:value;return ['/','/play','/play/moksha-patam','/play/guess-the-bhagwan','/play/bhakti-tambola','/play/today','/play/kite-quiz','/new-year','/sankalp','/festivals','/festivals/makar-sankranti','/learn','/learn/shlokas','/learn/kids','/learn/coloring','/learn/daily','/practice','/practice/box-breathing','/practice/alternate-nostril','/journey','/stories','/players','/family','/connect','/community/ideas','/account','/admin','/admin/content','/admin/community','/admin/analytics','/privacy'].includes(p)||/^\/learn\/(coloring|shlokas)\/[a-z0-9-]{1,80}$/.test(p||'')?p:'/';}
@@ -181,7 +182,7 @@ function createApp(env=process.env){
  }
  if(method==='GET'&&pathname==='/api/learning'){const p=user(req,res,true);return json(res,200,{name:p.displayName,signedIn:p.signedIn,catalog:learning.list().filter(x=>!coloring.manages(x.id)),progress:rewards.learningProgress(p.id)});}
  const lessonMatch=pathname.match(new RegExp('^/api/learning/(lesson|media)/([a-z0-9-]{1,80})$'));
- if(method==='GET'&&lessonMatch){if(coloring.manages(lessonMatch[2])){if(lessonMatch[1]!=='media')throw fail(404,'Lesson not found.');coloring.detail(lessonMatch[2]);return redirect(res,'/api/printables/'+lessonMatch[2]+'/media'+(u.searchParams.get('download')==='1'?'?download=1':''));}if(lessonMatch[1]==='media')return learningMedia(lessonMatch[2]);return json(res,200,learning.detail(lessonMatch[2]));}
+ if(method==='GET'&&lessonMatch){if(coloring.manages(lessonMatch[2])){if(lessonMatch[1]!=='media')throw fail(404,'Lesson not found.');coloring.detail(lessonMatch[2]);return redirect(res,'/api/printables/'+lessonMatch[2]+'/media'+(u.searchParams.get('download')==='1'?'?download=1':''));}if(lessonMatch[1]==='media')return learningMedia(lessonMatch[2]);const lesson=learning.detail(lessonMatch[2]);let home=null;try{home=family.summary(user(req,res).sessionKey);}catch{}return json(res,200,home?.count&&!home.active&&deeper(lesson.id)?{...lesson,deeper:deeper(lesson.id)}:lesson);}
  if(method==='POST'&&pathname==='/api/learning/complete'){const p=user(req,res),b=await body(req);limit('learning:'+p.id,60);if(state.tokens[p.sessionKey]!==p.id)throw fail(401,'Session changed.');const result=learning.check(b.id,b);if(!result.correct)return json(res,200,result);const done=rewards.completeLearning(p.id,{id:b.id,title:result.title,category:result.category});if(!done.alreadyCompleted){cards.offer(p.id);store.save();family.finished(p.sessionKey,'activity',done.id);}return json(res,200,{correct:true,explanation:result.explanation,...done});}
  if(pathname.startsWith('/api/admin/learning')){
   const p=user(req,res);if(!canEditLearning(p))throw fail(403,'Verified organizer Google sign-in required.');
@@ -213,6 +214,11 @@ function createApp(env=process.env){
  }
  if(pathname==='/api/account/preferences'&&(method==='GET'||method==='POST')){const p=user(req,res);if(!p.signedIn)throw fail(401,'Google sign-in required.');if(method==='GET')return json(res,200,community.getPrefs(p.id));const b=await body(req);if(state.tokens[p.sessionKey]!==p.id||!state.profiles[p.id]?.googleId)throw fail(401,'Session changed.');limit('preferences:'+p.id,30);return json(res,200,community.savePrefs(p.id,b));}
  if(pathname==='/api/community/ideas'&&(method==='GET'||method==='POST')){const p=user(req,res,true);if(method==='GET')return json(res,200,{ideas:community.list(p.id),signedIn:p.signedIn,googleEnabled,moderator:canEditLearning(p)});if(!p.signedIn)throw fail(401,'Google sign-in required.');const b=await body(req);if(state.tokens[p.sessionKey]!==p.id||!state.profiles[p.id]?.googleId)throw fail(401,'Session changed.');limit('ideas:'+p.id,40);if(b.action==='create')return json(res,201,community.create(p.id,b));if(b.action==='vote')return json(res,200,community.vote(p.id,b));if(b.action==='withdraw')return json(res,200,community.withdraw(p.id,b));throw fail(400,'Unknown suggestion action.');}
+ if(pathname==='/api/path'){
+  const p=user(req,res);if(!p.child)throw fail(403,'Choose a child’s face first.');
+  if(method==='GET')return json(res,200,shlokaPath.view(state.profiles[p.id]));
+  if(method==='POST'){const b=await body(req);if(state.tokens[p.sessionKey]!==p.id)throw fail(401,'Session changed.');limit('path:'+p.id,60);const done=shlokaPath.finish(state.profiles[p.id],b);if(done.lesson){cards.offer(p.id);store.save();}if(done.step)family.finished(p.sessionKey,'step',done.step,done.lesson);return json(res,200,{done:done.done,earnedXp:done.earnedXp});}
+ }
  if(pathname==='/api/family'&&method==='GET'){let p=null;try{p=user(req,res);}catch{}return json(res,200,p?family.view(p.sessionKey,p.tz,earned):{enabled:family.mode==='on',ready:false});}
  if(pathname==='/api/family'&&method==='POST'){
   const p=user(req,res),b=await body(req),key=p.sessionKey;if(state.tokens[key]!==p.id)throw fail(401,'Session changed.');limit('family:'+key,60);
@@ -267,6 +273,8 @@ function createApp(env=process.env){
  if(pathname.startsWith('/clues/')){const name=pathname.slice(7);if(!clueFiles.has(name))throw fail(404,'Not found.');return sendFile(req,res,'clues/'+name);}
  const faceFile=pathname.match(/^\/faces\/([a-z-]+\.svg)$/);if(faceFile&&fs.existsSync(path.join(__dirname,'public/faces',faceFile[1])))return sendFile(req,res,'faces/'+faceFile[1]);
  if(pathname==='/family.js'||pathname==='/family.css')return sendFile(req,res,pathname.slice(1));
+ if(pathname==='/path.js'||pathname==='/path.css')return sendFile(req,res,pathname.slice(1));
+ if(pathname==='/learn/path'){const key=sessionKey(req);if(key)family.settle(key);if(!key||!family.isChild(state.tokens[key]))return redirect(res,family.mode!=='off'&&key&&family.summary(key)?.count?'/players':'/learn');res.writeHead(200,{'Content-Type':'text/html; charset=utf-8','X-Robots-Tag':'noindex, nofollow'});return res.end(renderShell(fs.readFileSync(path.join(__dirname,'public/path.html'),'utf8')));}
  if(pathname==='/players'||pathname==='/family'){if(family.mode==='off')return redirect(res,'/');res.writeHead(200,{'Content-Type':'text/html; charset=utf-8','X-Robots-Tag':'noindex, nofollow'});return res.end(renderShell(describe(fs.readFileSync(path.join(__dirname,'public/family.html'),'utf8'),pathname)));}
  const cardFile=pathname.match(/^\/cards\/([a-z]+(?:-small)?\.webp)$/);if(cardFile&&fs.existsSync(path.join(__dirname,'public/cards',cardFile[1])))return sendFile(req,res,'cards/'+cardFile[1]);
  if(pathname.startsWith('/wishes/')){const name=pathname.slice(8);if(!wishFiles.has(name))throw fail(404,'Not found.');return sendFile(req,res,'wishes/'+name);}

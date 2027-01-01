@@ -46,10 +46,23 @@ const shots=process.env.FAMILY_SHOTS;
   assert.ok(await page.evaluate(()=>Object.keys(localStorage).some(k=>/^sg-today:[0-9a-f-]{36}$/.test(k))&&!localStorage.getItem('sg-today')),'the streak is kept under the child');
   await page.goto(base+'/sankalp');await page.locator('main h1').first().waitFor();assert.equal(await page.evaluate(()=>localStorage.getItem('sg-sankalp')),'adult','a child does not touch the grown-up’s sankalp');
 
+  // The path: the same shloka with pictures for Chiku and meanings for Mithu.
+  await page.goto(base+'/players');await page.locator('[data-who]',{hasText:'Chiku'}).click();await page.waitForURL('**/learn/path');await h1('Chiku’s path');
+  await page.locator('[data-shloka="vakratunda"]').click();await check('8-path');
+  for(const [i,pick] of ['modak-big','sun','road-clear','plate-full'].entries()){
+   await page.locator('.path-go button').click();await page.locator('.step-pictures').waitFor();if(!i)await check('9-listens');
+   await page.locator('[data-answer="'+pick+'"]').click();await page.locator('.step-answers button',{hasText:'Next'}).click();await h1('Shabash, Chiku!');await page.locator('.saved-for').waitFor();if(i===1)await check('10-kept');if(i===3){assert.match(await page.locator('.kept').innerText(),/15 XP/);await check('11-all');}
+   await page.locator('[data-path]').click();await h1('Chiku’s path');
+  }
+  assert.equal(await page.locator('.path-steps [aria-label$="done"]').count(),4);await check('12-path-done');
+  await page.goto(base+'/players');await page.locator('[data-who]',{hasText:'Mithu'}).click();await h1('Mithu’s path');await page.locator('.path-go button').click();await h1('What does this line mean?');await check('13-reads-well');
+  Object.values(store.state.profiles).find(p=>p.name==='Mithu').child.level='reads-a-little';await page.reload();await page.locator('.path-go button').click();await h1('Which word is missing?');await check('14-reads-a-little');
+
   // Grown-up pages are closed to a child, and the way back needs the PIN.
   await page.goto(base+'/account');await page.waitForURL('**/players*');
   await page.locator('[data-who="me"]').click();await check('6-pin');await page.locator('#pin').fill('1111');await page.locator('.pin-form [type=submit]').click();await page.locator('.pin-form .family-error:not(:empty)').waitFor();
   await play('Me','2468');assert.equal(await headerFace(),'Me');
+  await page.goto(base+'/learn/shlokas/vakratunda');await page.locator('.ask-tonight').waitFor();await check('15-deeper');
 
   // A break of half an hour asks again. A room link never does.
   await page.evaluate(()=>localStorage.setItem('sg-last-seen','1'));

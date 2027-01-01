@@ -195,3 +195,10 @@ One phone, several players. A signed-in adult adds up to six children on `/famil
 - **Deleting.** An adult can delete a child at any time, deleting the adult's account deletes their children, and a child nobody has played as for 365 days is removed. Daily copies follow within seven days.
 - The sankalp and the Today streak still live in the browser, now under one key per child.
 - Changing what is kept about a child means a new `NOTICE` version in `lib/family.js` and new wording in `public/family.js` and on `/privacy`.
+
+### The same shloka at three levels
+
+`/learn/path` is a child's own page: each shloka in `lib/shloka-path.js` is four steps, one per line. `listens` taps a picture for one word, `reads-a-little` finds the missing word and `reads-well` picks the line's meaning. The level comes from the child's profile. Finishing all four steps completes the shloka lesson once (15 XP). A grown-up with children sees the words, a thought and a question for home inside the normal lesson.
+
+- To add a shloka, publish it in the Content Manager and add an entry with the same id to `SHLOKAS`. Pictures are `public/faces/word-*.svg`. Ask a knowledgeable person to check the words and meanings.
+- Words are read aloud by the phone's own Hindi voice. It is not a trained Sanskrit voice; a phone without one shows "Say it out loud together". Recorded chanting would be better.

@@ -33,3 +33,5 @@
 .plain-link{background:none;border:0;padding:0 8px;min-height:44px;font:inherit;font-weight:700;color:inherit;text-decoration:underline}
 .family a:not(.family-button),.family summary,.pin-form label{color:inherit}
 #family-app h1[tabindex]:focus{outline:0}
+.deeper dl{margin:0}.deeper dl div{display:flex;justify-content:space-between;align-items:baseline;gap:14px;padding:.3rem 0}.deeper dt{font-weight:700;font-size:1.3rem}.deeper dd{margin:0;text-align:right}
+.ask-tonight{background:var(--c-maroon);color:var(--c-gold-text);border-radius:24px;padding:16px 20px;margin:1rem 0}.ask-tonight p{margin:0}.ask-tonight strong{font-size:1.35rem}

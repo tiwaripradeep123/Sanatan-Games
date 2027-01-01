@@ -83,3 +83,26 @@ test('switching children off puts a child session back with its adult',async t=>
  const s=await setup(t),key=hash('a'.repeat(64));s.person('a','a');const id=(await s.fam('a',s.child('Chiku'))).data.children[0].id;await s.fam('a',{action:'play',player:id});
  s.state.profiles.a.adultConfirmedAt=undefined;assert.equal((await s.call('/api/nav-profile','a')).data.signedIn,true);assert.equal(s.state.tokens[key],'a');assert.equal(s.state.grownUps[key],undefined);
 });
+test('every step has one right answer among its choices, and the pictures exist',()=>{
+ const {SHLOKAS,task}=require('../lib/shloka-path'),seeds=require('../lib/learning-seeds');
+ for(const [id,s] of Object.entries(SHLOKAS)){
+  const verse=seeds.find(x=>x.id===id).verse.replace(/[।॥]/g,' ').replace(/\s+/g,' ');
+  s.lines.forEach((l,i)=>{assert.ok(verse.includes(l.text),l.text);assert.equal(l.gap[0].replace('___',l.gap[2][0]),l.text);assert.ok(l.text.includes(l.word[0])||l.word[0]==='मध्य'&&l.text.includes('मध्य'));
+   for(const level of ['listens','reads-a-little','reads-well']){const t=task(id,i,level),ids=t.options.map(o=>o.id);assert.equal(new Set(ids).size,level==='listens'?2:3);assert.ok(ids.includes(t.answer));if(level==='listens')for(const o of t.options){assert.ok(o.name);assert.ok(fs.existsSync(path.join(__dirname,'../public/faces/word-'+o.id+'.svg')),o.id);}}});
+  for(const [w] of s.words)assert.ok(verse.includes(w),w);
+ }
+});
+test('a child walks a shloka step by step, it counts as one lesson, and a step can be moved',async t=>{
+ const s=await setup(t);s.person('a','a');const a=(await s.fam('a',s.child('Chiku'))).data.children[0].id,b=(await s.fam('a',s.child('Mithu',{level:'reads-well'}))).data.children[1].id;
+ assert.equal((await s.call('/api/path','a')).status,403);assert.equal((await s.call('/learn/path','a')).headers.get('location'),'/players');
+ assert.ok((await s.call('/api/learning/lesson/vakratunda','a')).data.deeper.ask);
+ await s.fam('a',{action:'play',player:a});assert.equal((await s.call('/learn/path','a')).status,200);assert.equal((await s.call('/api/learning/lesson/vakratunda','a')).data.deeper,undefined);
+ const v=(await s.call('/api/path','a')).data.shlokas.find(x=>x.id==='vakratunda'),go=(i,answer=v.steps[i].answer)=>s.call('/api/path','a',{shloka:'vakratunda',step:i,answer});
+ assert.equal((await go(1)).status,409);assert.equal((await go(0,'modak-small')).status,400);assert.equal((await s.call('/api/path','a',{shloka:'constructor',step:0})).status,404);
+ for(let i=0;i<3;i++)assert.equal((await go(i)).data.earnedXp,0);
+ assert.equal((await go(3)).data.earnedXp,15);assert.equal((await go(3)).data.earnedXp,0);assert.equal(await points(s,'a'),15);
+ const moved=await s.fam('a',{action:'move',to:b});assert.equal(moved.status,200);assert.equal(await points(s,'a'),0);assert.ok(s.state.pathSteps[b]['vakratunda-3']);assert.equal(s.state.pathSteps[a]['vakratunda-3'],undefined);
+ await s.fam('a',{action:'play',player:b});assert.equal((await s.call('/api/path','a')).data.shlokas[0].steps[0].options.length,3);assert.equal(await points(s,'a'),0);
+ await s.fam('a',{action:'play',player:'me',pin:'2468'});const kids=(await s.fam('a')).data.children;assert.equal(kids[0].earned.steps,3);assert.equal(kids[0].week.at(-1),true);
+ await s.fam('a',{action:'remove',id:a});assert.equal(s.state.pathSteps[a],undefined);
+});
