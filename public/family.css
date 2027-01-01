@@ -1,0 +1,38 @@
+/* Child profiles: who is playing, the family page, and the "saved for" strip after a game. */
+.face{border-radius:50%;flex:none;display:block}
+.header-face{display:inline-flex;align-items:center;gap:.45rem;min-height:44px;padding:0 .7rem 0 .25rem;border-radius:24px;background:var(--tint);color:var(--ink);font-weight:700;text-decoration:none}.header-face[hidden]{display:none}
+.child-playing .site-nav [data-nav=connect],.child-playing #header-greeting{display:none}
+.saved-for{background:var(--c-plum);color:var(--c-gold-text);border-radius:24px;padding:16px;margin:1rem 0;text-align:center}.saved-for p{margin:0 0 .6rem}.saved-for strong{font-size:1.25rem;color:var(--c-cream)}
+.saved-faces{display:flex;flex-wrap:wrap;justify-content:center;gap:10px}.saved-faces button{display:flex;align-items:center;gap:10px;min-height:52px;padding:4px 16px 4px 6px;border:0;border-radius:26px;background:var(--c-cream);color:var(--c-ink);font:inherit;font-weight:700}
+/* Who is playing? */
+.who{max-width:460px;margin:0 auto;border-radius:28px;overflow:hidden;background:linear-gradient(var(--c-dawn-1),var(--c-dawn-3) 300px);color:var(--c-ink)}
+.who h1{color:var(--c-ink);margin:0;padding:24px 24px 18px;font-size:2.4rem;line-height:1.05}
+.who-wall{background:url(/faces/wall.svg) repeat-x 0 0/39px 42px,linear-gradient(transparent 41px,var(--c-red) 41px);padding:64px 12px 20px}
+.who-faces{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;justify-content:center;gap:10px 8px}.who-faces li{width:calc(50% - 4px);max-width:190px}
+.who-faces button{width:100%;padding:0;border:0;background:none;color:var(--c-ink);font:inherit;display:flex;flex-direction:column;align-items:center}.who-faces img{width:100%;max-width:166px;height:auto}
+.who-faces span{display:flex;align-items:center;gap:6px;min-height:44px;margin-top:-28px;padding:2px 18px 0;border-radius:22px;background:var(--c-cream);font-size:1.15rem;font-weight:700;max-width:100%;overflow-wrap:anywhere}
+.who-faces button:focus-visible{outline:4px solid var(--c-cream);outline-offset:2px;border-radius:20px}
+.family-button{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:56px;border:0;border-radius:28px;padding:4px 20px;background:var(--c-button);color:var(--c-ink);font:inherit;font-size:1.15rem;font-weight:700;text-align:center;text-decoration:none}.family-button.deep{background:var(--c-ink);color:var(--c-gold-text)}
+.pin-form{max-width:420px;margin:0 auto;padding:24px;border-radius:28px;background:var(--c-gold);color:var(--c-ink);display:grid;gap:14px}.pin-form h1{color:var(--c-ink);margin:0;font-size:2rem}.pin-form p{margin:0}
+.pin-input{width:100%;text-align:center;font-size:2rem!important;letter-spacing:.5em;text-indent:.5em}
+.family-error{color:#8a1c1c;font-weight:700;margin:0}.family-error:empty{display:none}
+/* Your family and the add a child form */
+.family{max-width:560px;margin:0 auto;border-radius:28px;padding:22px 16px;background:linear-gradient(var(--c-river),var(--c-river-deep));color:var(--c-ink);display:grid;gap:14px}.family h1{margin:0;padding:0 4px;color:#fff;font-size:2.1rem}
+.family.form{background:var(--c-gold)}.family.form h1{color:var(--c-ink)}
+.family.start h1,.family.start>p{color:#fff}.family>p{margin:0;padding:0 4px}
+.kid-card{border-radius:24px;background:var(--c-cream);padding:16px;display:grid;gap:10px}.kid-head{display:flex;align-items:center;gap:12px}.kid-head div{flex:1;min-width:0}.kid-head h2{margin:0;color:var(--c-ink);font-size:1.4rem;overflow-wrap:anywhere}.kid-card p{margin:0}
+.kid-week{display:flex;justify-content:space-between;list-style:none;margin:0;padding:0;font-size:.875rem;text-align:center}.kid-week li{width:36px}.kid-week i{display:block;height:30px;background:radial-gradient(circle,#b99a63 4px,transparent 5px)}.kid-week i.on{background:url(/faces/lotus-bloom.svg) center/34px no-repeat}
+.grown-card{border-radius:24px;background:var(--c-ink);color:var(--c-gold-text);padding:18px;display:grid;gap:10px}.grown-card h2{margin:0;color:var(--c-gold-text);font-size:1.3rem}.grown-card p{margin:0}
+.child-form{display:grid;gap:18px}.child-form fieldset{border:0;margin:0;padding:0;min-width:0}.child-form legend,.child-form .field{font-weight:700;font-size:1.1rem;padding:0;margin-bottom:.4rem}
+.child-form input[type=text],.child-form .pin-input,.pin-form input{box-sizing:border-box;width:100%;min-height:56px;border:2px solid transparent;border-radius:20px;padding:4px 18px;background:var(--c-cream);color:var(--c-ink);font:inherit;font-size:1.25rem;font-weight:700}
+.pictures{display:flex;gap:10px;justify-content:space-between;max-width:360px}.pictures label,.levels label{position:relative;cursor:pointer}.pictures input,.levels input{position:absolute;opacity:0;inset:0;width:100%;height:100%;margin:0;cursor:pointer}
+.pictures label{flex:0 1 68px}.pictures img{display:block;box-sizing:border-box;width:100%;height:auto;border-radius:50%;border:4px solid transparent}.pictures input:checked+img{border-color:var(--c-ink)}
+.levels{display:grid;gap:8px}.levels span{display:block;min-height:56px;padding:9px 18px;border-radius:20px;background:var(--c-cream);color:var(--c-ink)}.levels b{display:block}.levels input:checked+span{background:var(--c-ink);color:var(--c-gold-text)}
+.pictures input:focus-visible+img,.levels input:focus-visible+span{outline:3px solid var(--c-blue);outline-offset:2px}
+.agree{display:flex;gap:12px;align-items:flex-start;font-weight:400}.agree input{width:26px;height:26px;margin:0;flex:none;accent-color:var(--c-ink)}.child-form details{background:var(--c-cream);border-radius:20px;padding:12px 18px}.child-form summary{font-weight:700;min-height:28px}.child-form li{margin:.35rem 0}
+.plain-link{background:none;border:0;padding:0 8px;min-height:44px;font:inherit;font-weight:700;color:inherit;text-decoration:underline}
+.family a:not(.family-button),.family summary,.pin-form label{color:inherit}
+#family-app h1[tabindex]:focus{outline:0}
+.deeper dl{margin:0}.deeper dl div{display:flex;justify-content:space-between;align-items:baseline;gap:14px;padding:.3rem 0}.deeper dt{font-weight:700;font-size:1.3rem}.deeper dd{margin:0;text-align:right}
+.ask-tonight{background:var(--c-maroon);color:var(--c-gold-text);border-radius:24px;padding:16px 20px;margin:1rem 0}.ask-tonight p{margin:0}.ask-tonight strong{font-size:1.35rem}
+.grown-row{display:flex;justify-content:space-between;align-items:center;gap:10px}.grown-card .invite-link{width:100%;box-sizing:border-box;min-height:48px;border:0;border-radius:16px;padding:4px 14px;margin:8px 0 12px;background:var(--c-cream);color:var(--c-ink);font:inherit}.grown-card label{color:inherit}.invite-status:empty{display:none}

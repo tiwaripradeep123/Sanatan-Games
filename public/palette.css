@@ -1,0 +1,13 @@
+/* Shared softer colors, 2027. Variables only, so loading this file changes nothing by itself.
+   Large backgrounds are calm; characters, buttons and small details stay brighter. Festival pages may go stronger. */
+:root{
+ --c-cream:#fef6e3;--c-ink:#471623;--c-gold-text:#fbe7b2;
+ --c-button:#f9d46c;--c-gold:#f3ce88;
+ --c-orange:#ef946b;--c-orange-light:#f2a174;--c-orange-deep:#ea8a66;
+ --c-red:#ce6958;--c-red-deep:#bc5d4e;--c-maroon:#7f3130;
+ --c-magenta:#a53c5b;--c-plum:#61233b;
+ --c-river:#529593;--c-river-deep:#30616a;
+ --c-green:#4faf69;--c-green-deep:#306d56;--c-blue:#3458b8;
+ --c-lotus:#e26b93;--c-marigold:#cc3f3b;
+ --c-dawn-1:#e8abb1;--c-dawn-2:#f1c4b1;--c-dawn-3:#fae3ba
+}
