@@ -1,11 +1,12 @@
 'use strict';
 const test=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),os=require('node:os'),path=require('node:path'),crypto=require('node:crypto');
 const {createBhagwan,BANK}=require('../lib/bhagwan');
+const {CARDS}=require('../lib/cards');
 const {PICTURES,FILES}=require('../lib/clue-art');
 const {createApp}=require('../server');
 test('question bank has unique answers, three choices and 2–4 visual clues',()=>{assert.equal(new Set(BANK.map(q=>q[0])).size,BANK.length);for(const [answer,clues,wrong,lesson] of BANK){assert.ok(clues.length>=2&&clues.length<=4);assert.equal(new Set([answer,...wrong]).size,3);assert.ok(lesson.length>20);}});
 test('every clue has its own listed picture on disk and no picture is unused',()=>{
- const used=new Set(['LICENSE.txt']);for(const [,clues] of BANK){assert.equal(new Set(clues.map(c=>c[0])).size,clues.length);for(const [picture] of clues){assert.ok(PICTURES.has(picture),picture);used.add(picture+'.webp');}}
+ const used=new Set(['LICENSE.txt']);for(const [,clues] of BANK){assert.equal(new Set(clues.map(c=>c[0])).size,clues.length);for(const [picture] of clues){assert.ok(PICTURES.has(picture),picture);used.add(picture+'.webp');}}for(const c of CARDS)used.add(c.picture+'.webp');
  assert.deepEqual([...used].sort(),[...FILES].sort());assert.deepEqual(fs.readdirSync(path.join(__dirname,'../public/clues')).sort(),[...FILES].sort());
 });
 test('shared room: login gate, guest and late join, private locked answers, server scoring, timeout, replay and reconnect',()=>{

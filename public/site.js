@@ -10,7 +10,8 @@
  const sky=kites=>'<svg class="kites" aria-hidden="true" viewBox="0 0 390 330" preserveAspectRatio="xMaxYMid slice">'+kites+'</svg>';
 
  /* Today's five and the kite quiz */
- const isKite=route==='/play/kite-quiz';let quiz=null,at=0,score=0,picked=null;
+ const isKite=route==='/play/kite-quiz';let quiz=null,at=0,score=0,picked=null,picks=[];
+ // The day count used to live only in this browser. Keep the higher of the two, so nobody loses days.
  function streak(){let s={days:0,last:''};try{const x=JSON.parse(localStorage.getItem('sg-today')||'{}');if(Number.isInteger(x.days)&&typeof x.last==='string')s=x;}catch{}if(!isKite&&s.last!==quiz.day){s={days:s.days+1,last:quiz.day};try{localStorage.setItem('sg-today',JSON.stringify(s));}catch{}}return s.days;}
  function question(focus){
   const q=quiz.questions[at],done=picked!==null,total=quiz.questions.length;
@@ -19,15 +20,21 @@
   const heading=done?q.options[q.answer]:q.question;
   show(back(isKite?'/festivals/makar-sankranti':'/',isKite?'Makar Sankranti':'Home')+'<div class="quiz"><div class="quiz-dots" aria-hidden="true">'+quiz.questions.map((_,i)=>'<span'+(i<at||i===at&&done?' class="on"':'')+'></span>').join('')+'</div><section class="card quiz-card"><p class="muted">'+esc(quiz.title)+' · Question '+(at+1)+' of '+total+'</p><div class="bg-clue-box'+(done?' bg-revealed':'')+'"><div class="bg-clue-head"><div>'+(done&&!q.who?'<p class="small">'+esc(q.question)+'</p>':'')+'<h1>'+esc(heading)+'</h1></div></div>'+tiles+'</div>'+(done?'<p class="quiz-result" role="status">'+(right?'👍 Correct! 🎉':'You chose '+esc(q.options[picked])+'.')+'</p><p>'+esc(q.why)+'</p><button type="button" class="primary wide-action" data-next>'+(at===total-1?'See my score':'Next question')+'</button>':'<div class="bg-options">'+q.options.map((o,i)=>'<button type="button" class="secondary" data-pick="'+i+'">'+esc(o)+'</button>').join('')+'</div>')+'</section></div>',focus);
  }
+ async function save(){
+  try{const r=await api('/today',{day:quiz.day,picks}),note=document.getElementById('today-saved');if(!note)return;
+   const local=streak(),days=Math.max(local,r.days);document.getElementById('today-days').textContent='Day '+days+'. See you tomorrow?';
+   note.textContent=r.earnedXp?'+'+r.earnedXp+' XP added to My Journey.':'Today is already in My Journey.';window.SanatanCards?.offer(document.getElementById('today-story'));}
+  catch(e){say('Your score was not saved: '+e.message);}
+ }
  function results(){const days=streak(),total=quiz.questions.length;
-  show('<section class="today-hero score-hero">'+sky(kite(300,70,18,.8,'#F5A623','#FFD27A')+kite(330,235,-10,.42,'#FFD27A','#E8672A'))+'<p class="today-label">'+esc(quiz.title)+'</p><h1>'+score+' of '+total+'</h1><p class="today-copy">Can your family beat it?'+(isKite?'':' Everyone gets the same five today.')+'</p></section><div class="stack quiz-end"><button type="button" class="whatsapp wide-action" data-wa>Challenge family on WhatsApp</button><button type="button" class="secondary wide-action" data-again>Play again</button><a class="secondary wide-action" href="'+(isKite?'/festivals/makar-sankranti':'/play')+'">'+(isKite?'Back to Makar Sankranti':'Play a game together')+'</a></div>'+(isKite?'':'<section class="quiz-days"><h2>Day '+days+'. See you tomorrow?</h2><p class="muted">Your day ends at midnight where you live. Miss one and your count waits for you.</p></section>'),true);
-  window.SanatanSound?.play('win');
+  show('<section class="today-hero score-hero">'+sky(kite(300,70,18,.8,'#F5A623','#FFD27A')+kite(330,235,-10,.42,'#FFD27A','#E8672A'))+'<p class="today-label">'+esc(quiz.title)+'</p><h1>'+score+' of '+total+'</h1><p class="today-copy">Can your family beat it?'+(isKite?'':' Everyone gets the same five today.')+'</p>'+(isKite?'':'<p id="today-saved" role="status"></p>')+'</section>'+(isKite?'':'<div id="today-story"></div>')+'<div class="stack quiz-end"><button type="button" class="whatsapp wide-action" data-wa>Challenge family on WhatsApp</button><button type="button" class="secondary wide-action" data-again>Play again</button><a class="secondary wide-action" href="'+(isKite?'/festivals/makar-sankranti':'/play')+'">'+(isKite?'Back to Makar Sankranti':'Play a game together')+'</a></div>'+(isKite?'':'<section class="quiz-days"><h2 id="today-days">Day '+days+'. See you tomorrow?</h2><p class="muted">Your day ends at midnight where you live. Miss one and your count waits for you.</p></section>'),true);
+  window.SanatanSound?.play('win');if(!isKite)void save();
  }
  async function startQuiz(){quiz=await api('/today'+(isKite?'?set=kite':''));question();
   app.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
-   if(b.dataset.pick!==undefined&&picked===null){picked=Number(b.dataset.pick);const ok=picked===quiz.questions[at].answer;if(ok)score++;question();if(ok)requestAnimationFrame(()=>window.SanatanBurst?.(app.querySelector('.quiz-card')));window.SanatanSound?.play(ok?'correct':'retry');app.querySelector('[data-next]').focus({preventScroll:true});app.querySelector('[data-next]').scrollIntoView({block:'nearest'});}
+   if(b.dataset.pick!==undefined&&picked===null){picked=Number(b.dataset.pick);picks[at]=picked;const ok=picked===quiz.questions[at].answer;if(ok)score++;question();if(ok)requestAnimationFrame(()=>window.SanatanBurst?.(app.querySelector('.quiz-card')));window.SanatanSound?.play(ok?'correct':'retry');app.querySelector('[data-next]').focus({preventScroll:true});app.querySelector('[data-next]').scrollIntoView({block:'nearest'});}
    else if('next' in b.dataset){at++;picked=null;if(at>=quiz.questions.length)results();else question(true);}
-   else if('again' in b.dataset){at=score=0;picked=null;question(true);}
+   else if('again' in b.dataset){at=score=0;picked=null;picks=[];question(true);}
    else if('wa' in b.dataset)window.SanatanShare.whatsapp({text:'I got '+score+' of '+quiz.questions.length+(isKite?' in the Makar Sankranti kite quiz.':' in Today’s five on Sanatan Games.')+' Can you beat me?',url:location.origin+route});
   });
  }
@@ -74,7 +81,7 @@
    }catch(x){error.textContent=x.message;b.disabled=false;}
   });
  }
- const pages={'/play/today':startQuiz,'/play/kite-quiz':startQuiz,'/festivals':calendar,'/festivals/makar-sankranti':sankranti,'/festivals/makar-sankranti/kite':kitePage,'/signin':signIn};
+ const pages={'/play/today':startQuiz,'/play/kite-quiz':startQuiz,'/festivals':calendar,'/festivals/makar-sankranti':sankranti,'/festivals/makar-sankranti/kite':kitePage,'/signin':signIn,'/stories':()=>window.SanatanCards.book(app)};
  if(route==='/festivals'||route==='/festivals/makar-sankranti')document.addEventListener('sg-place-change',()=>pages[route]().then(()=>{const h=app.querySelector('h1');h.tabIndex=-1;h.focus({preventScroll:true});}).catch(e=>say(e.message)));
  (async()=>{try{await pages[route]();}catch(e){show('<h1>This page did not load</h1><p>Check your connection, then try again.</p><p><a class="primary" href="'+esc(route)+'">Try again</a></p>');say(e.message);}})();
 })();

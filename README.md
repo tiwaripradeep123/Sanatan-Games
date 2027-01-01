@@ -174,3 +174,9 @@ Every shloka is one lesson with the same layout: a script choice, the shloka sho
 ### Reactions while waiting
 
 Players waiting in Moksha Patam, Guess the Bhagwan and Bhakti Tambola can tap emojis or chants (Jai Shri Ram, Radha Radha, Jai Jagannath, Har Har Mahadev, Jai Mata Di). The list is fixed in `lib/reactions.js` and there is no free text. Each person can send one every 1.8 seconds. Reactions are kept in memory for a few seconds and never saved. In Guess the Bhagwan they are hidden from anyone still choosing an answer, and in Tambola chants wait until the reveal, because a chant can give the answer away.
+
+## Story cards
+
+Finishing a game, Today's five, a lesson or a breathing practice lets a player pick one of four short stories and keep it in `/stories`. Stories from what was just played are offered first. A player can keep two a day; a pick that is not used waits, and winning makes no difference. The 24 cards, with their pictures and text, are in `lib/cards.js`. Pictures are familiar objects from `public/clues`, never deities. Have a knowledgeable person read any story before it goes live.
+
+Guess the Bhagwan now saves each player's result when the game ends (25 XP for taking part, up to 35 a day), and Today's five saves the first try of each day (15 XP). Both appear in My Journey. Picks and results are kept in `state.json` (`storyCards`, `cardOffers`, `bhagwanResults`, `dailyResults`), move with a guest who signs in, and are removed when an account is deleted.

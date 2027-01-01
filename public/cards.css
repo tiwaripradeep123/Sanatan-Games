@@ -1,0 +1,10 @@
+.story-pick{display:grid;gap:12px;text-align:left}.story-pick[hidden]{display:none}.story-pick h2,.story-pick p{margin:0}.bg-screen .story-pick{display:none}.story-error:empty{display:none}
+.story-choices,.story-book{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:0;padding:0;list-style:none}
+.story-book{grid-template-columns:repeat(3,minmax(0,1fr));margin:.5rem 0 1.5rem}.story-book .story-tile{padding:10px 4px;font-size:.95rem}.story-book .story-tile img{width:64px;height:64px}.story-tile{display:flex;flex-direction:column;align-items:center;gap:4px;width:100%;height:100%;padding:12px 8px;border:2px solid var(--line);border-radius:18px;background:var(--surface);color:var(--ink);font:inherit;text-align:center;line-height:1.25}
+.story-tile img{width:84px;height:84px;object-fit:contain}.story-tile strong{color:var(--head)}.story-tile small{color:var(--muted);font-size:.9rem}button.story-tile:hover{border-color:var(--saffron)}button.story-tile:disabled{opacity:.6}
+.story-blank{min-height:96px;justify-content:center;border-style:dashed;background:transparent}
+.story-full{display:grid;gap:12px;justify-items:center}.story-full img{width:150px;height:150px;object-fit:contain}.story-full h2,.story-full p{margin:0 0 .5rem}.story-full h2:focus{outline:0}
+.story-dialog{width:min(92vw,560px);border:0;border-radius:24px;padding:22px;background:var(--surface);color:var(--ink)}.story-dialog::backdrop{background:rgb(51 32 26/.6)}
+.story-strip{display:flex;align-items:center;gap:14px;margin:12px 0;padding:12px 14px;border-radius:20px;background:var(--tint);color:var(--ink);text-decoration:none}.story-strip img{width:52px;height:52px;object-fit:contain}.story-strip strong,.story-strip small{display:block}.story-strip strong{font-family:var(--head-font);font-size:1.2rem;color:var(--head)}
+#today-story{margin-top:1rem}#today-story:empty{display:none}
+@media(min-width:600px){.story-book{grid-template-columns:repeat(4,minmax(0,1fr))}.story-choices{grid-template-columns:repeat(4,minmax(0,1fr))}.story-full{grid-template-columns:150px minmax(0,1fr);align-items:start}}
