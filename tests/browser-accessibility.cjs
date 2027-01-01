@@ -21,6 +21,15 @@ const {chromium}=require('playwright'),axe=require('axe-core'),{createApp}=requi
     await page.evaluate(axe.source);const a=await page.evaluate(async()=>axe.run(document,{runOnly:{type:'tag',values:['wcag2a','wcag2aa','wcag21a','wcag21aa','wcag22aa']}}));for(const v of a.violations)violations.push({route,width:viewport.width,id:v.id,impact:v.impact,targets:v.nodes.map(n=>n.target),description:v.description});
    }
   }
+  // The new Home preview: every sky passes the same checks, its diya stays lit, and the menu returns after the picture.
+  for(const sky of ['morning','day','evening','night','kites']){
+   await page.goto(base+'/preview/home?sky='+sky);await page.locator('#next-festival a').waitFor();assert.ok(await page.locator('main h1').isVisible(),sky);
+   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth+1),false,'new Home overflows, '+sky);
+   const crowded=await page.evaluate(()=>{const b=[...document.querySelectorAll('.hs-pin,.hs-cta,.hs-words p')].map(e=>e.getBoundingClientRect());return b.some((a,i)=>b.slice(i+1).some(c=>a.left<c.right&&c.left<a.right&&a.top<c.bottom&&c.top<a.bottom));});assert.equal(crowded,false,'new Home labels overlap, '+sky+' at '+viewport.width);
+   await page.evaluate(axe.source);const a=await page.evaluate(async()=>axe.run(document,{runOnly:{type:'tag',values:['wcag2a','wcag2aa','wcag21a','wcag21aa','wcag22aa']}}));for(const v of a.violations)violations.push({route:'new Home '+sky,width:viewport.width,id:v.id,impact:v.impact,targets:v.nodes.map(n=>n.target),description:v.description});
+  }
+  await page.goto(base+'/preview/home?sky=evening');await page.locator('[data-diya]').click();await page.locator('.hs-mine').waitFor({state:'attached'});assert.match(await page.locator('#hs-line').innerText(),/on the river/);await page.reload();await page.locator('a.hs-cta[href="/play/today"]').waitFor();
+  await page.evaluate(()=>window.scrollTo(0,1500));await page.locator('.site-nav a').first().waitFor({state:'visible'});
   // Sankalp: a guest picks several resolutions, writes one, and ticks them on the plant page. Typed words stay text. Five is the most.
   await page.goto(base+'/sankalp?pick=read,quiet');assert.deepEqual(await page.locator('.sk-list li').allInnerTexts(),['read 12 books','meditate every day']);await page.locator('[data-do="pick"]').click();
   await page.locator('#sk-own').fill('<b>sing</b> a bhajan');await page.locator('.sk-own button').click();for(const id of ['move','food','money'])await page.locator('[data-pick="'+id+'"]').click();assert.equal(await page.locator('.sk-picks [aria-pressed=true]').count(),5);assert.match(await page.locator('[data-sk-hint]').innerText(),/Five is plenty/);
