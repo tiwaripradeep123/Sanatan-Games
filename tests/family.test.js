@@ -28,7 +28,7 @@ test('only the owner can change a switch',async t=>{
  s.state.googleAdminSessions[hash('a'.repeat(64))]={identity:OWNER+':1',expires:Date.now()+60000};s.state.adminSessions[hash('b'.repeat(64))]=Date.now()+60000;
  const set=(c,b)=>s.call('/api/admin/features',c,b);assert.equal((await set('b',{key:'children',mode:'everyone'})).status,403);assert.equal((await s.call('/api/admin','b')).data.features,null);
  assert.equal((await set('a',{key:'constructor',mode:'off'})).status,400);assert.equal((await set('a',{key:'children',mode:'x'})).status,400);
- assert.equal((await set('a',{key:'children',mode:'everyone'})).data.features[0].mode,'everyone');assert.equal((await s.fam('b',s.child('Mithu'))).status,200);
+ assert.equal((await set('a',{key:'children',mode:'everyone'})).data.features[0].mode,'everyone');assert.equal((await s.fam('b',s.child('Mithu'))).status,200);assert.deepEqual((await s.call('/api/nav-profile','z')).data.features,['children'],'a first visit knows what is open');
 });
 test('only a signed-in adult who agrees can add a child, and only the listed details are kept',async t=>{
  const s=await setup(t);s.person('a','a');s.person('g','b',false);
