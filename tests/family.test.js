@@ -17,8 +17,8 @@ const points=async(s,c)=>(await s.call('/api/journey',c)).data.xp;
 const OWNER='11111111-1111-4111-8111-111111111111';
 test('the switch starts at admins only, and nobody else sees or saves anything',async t=>{
  const s=await setup(t,{GOOGLE_ADMIN_OWNER_IDENTITY:OWNER+':1'},null);s.person('a','a');s.person('b','b');s.state.profiles.a.googleId=OWNER;
- assert.equal((await s.fam('a',s.child('Chiku'))).status,200);assert.deepEqual((await s.call('/api/nav-profile','a')).data.features,['children']);
- assert.deepEqual((await s.fam('b')).data,{enabled:false,ready:false});assert.equal((await s.fam('b',s.child('Mithu'))).status,403);const nav=(await s.call('/api/nav-profile','b')).data;assert.equal(nav.family,null);assert.deepEqual(nav.features,[]);
+ assert.equal((await s.fam('a',s.child('Chiku'))).status,200);assert.deepEqual((await s.call('/api/nav-profile','a')).data.features,['new-home','children']);
+ assert.deepEqual((await s.fam('b')).data,{enabled:false,ready:false});assert.equal((await s.fam('b',s.child('Mithu'))).status,403);const nav=(await s.call('/api/nav-profile','b')).data;assert.equal(nav.family,null);assert.deepEqual(nav.features,['new-home']);
  const code=(await s.fam('a',{action:'invite'})).data.code;assert.equal((await s.fam('b',{action:'accept',code,consent:true,version:NOTICE,pin:'1357'})).status,403);
  const kid=(await s.fam('a')).data.children[0].id;await s.fam('a',{action:'play',player:kid});s.state.features.children={mode:'off'};
  assert.equal((await s.call('/api/nav-profile','a')).data.child,false,'switching it off puts the phone back with the grown-up');assert.equal((await s.call('/family','a')).status,303);assert.ok(s.state.profiles[kid],'progress is kept');
@@ -28,7 +28,7 @@ test('only the owner can change a switch',async t=>{
  s.state.googleAdminSessions[hash('a'.repeat(64))]={identity:OWNER+':1',expires:Date.now()+60000};s.state.adminSessions[hash('b'.repeat(64))]=Date.now()+60000;
  const set=(c,b)=>s.call('/api/admin/features',c,b);assert.equal((await set('b',{key:'children',mode:'everyone'})).status,403);assert.equal((await s.call('/api/admin','b')).data.features,null);
  assert.equal((await set('a',{key:'constructor',mode:'off'})).status,400);assert.equal((await set('a',{key:'children',mode:'x'})).status,400);
- assert.equal((await set('a',{key:'children',mode:'everyone'})).data.features[0].mode,'everyone');assert.equal((await s.fam('b',s.child('Mithu'))).status,200);assert.deepEqual((await s.call('/api/nav-profile','z')).data.features,['children'],'a first visit knows what is open');
+ assert.equal((await set('a',{key:'children',mode:'everyone'})).data.features.find(f=>f.key==='children').mode,'everyone');assert.equal((await s.fam('b',s.child('Mithu'))).status,200);assert.deepEqual((await s.call('/api/nav-profile','z')).data.features,['new-home','children'],'a first visit knows what is open');
 });
 test('only a signed-in adult who agrees can add a child, and only the listed details are kept',async t=>{
  const s=await setup(t);s.person('a','a');s.person('g','b',false);

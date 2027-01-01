@@ -13,6 +13,8 @@ const {chromium}=require('playwright'),axe=require('axe-core'),{createApp}=requi
    console.log('Checking '+viewport.width+'px '+route);await page.goto(base+route);try{await page.locator('main h1:visible').first().waitFor({timeout:10000});}catch(e){throw Error(route+' at '+viewport.width+'px: '+e.message+'; browser errors: '+errors.join('; ')+'; main: '+(await page.locator('main').innerText()).slice(0,200));}
    await page.waitForFunction(()=>!Array.from(document.querySelectorAll('main[aria-busy=true],main [aria-busy=true]')).some(e=>e.getClientRects().length>0),{},{timeout:10000}).catch(e=>{throw Error(route+' at '+viewport.width+'px: visible content did not finish loading; browser errors: '+errors.join('; '));});
    assert.equal(await page.locator('.site-nav a').count(),5,route);
+   // On a phone, Home opens on its picture and the menu comes up once you scroll past it.
+   if(route==='/'&&viewport.width<751){await page.locator('.site-nav a').first().waitFor({state:'hidden'});await page.evaluate(()=>window.scrollTo(0,1500));await page.locator('.site-nav a').first().waitFor({state:'visible'});}
    for(const a of await page.locator('.site-nav a').all()){assert.ok(await a.isVisible(),route);assert.ok(await a.locator('span').isVisible(),route);}
    assert.ok(await page.locator('.brand-icon img').isVisible(),route);
    assert.equal(await page.locator('.brand-icon img').evaluate(img=>img.complete&&img.naturalWidth>0&&getComputedStyle(img).objectFit==='contain'&&getComputedStyle(img).transform==='none'),true,route);
@@ -21,6 +23,17 @@ const {chromium}=require('playwright'),axe=require('axe-core'),{createApp}=requi
     await page.evaluate(axe.source);const a=await page.evaluate(async()=>axe.run(document,{runOnly:{type:'tag',values:['wcag2a','wcag2aa','wcag21a','wcag21aa','wcag22aa']}}));for(const v of a.violations)violations.push({route,width:viewport.width,id:v.id,impact:v.impact,targets:v.nodes.map(n=>n.target),description:v.description});
    }
   }
+  // The new Home: every sky passes the same checks, its diya stays lit, and the menu returns after the picture.
+  for(const sky of ['morning','day','evening','night','kites']){
+   await page.goto(base+'/?sky='+sky);await page.locator('#next-festival a').waitFor();assert.ok(await page.locator('main h1').isVisible(),sky);
+   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth+1),false,'new Home overflows, '+sky);
+   const crowded=await page.evaluate(()=>{const b=[...document.querySelectorAll('.hs-pin,.hs-cta,.hs-words p')].map(e=>e.getBoundingClientRect());return b.some((a,i)=>b.slice(i+1).some(c=>a.left<c.right&&c.left<a.right&&a.top<c.bottom&&c.top<a.bottom));});assert.equal(crowded,false,'new Home labels overlap, '+sky+' at '+viewport.width);
+   await page.evaluate(axe.source);const a=await page.evaluate(async()=>axe.run(document,{runOnly:{type:'tag',values:['wcag2a','wcag2aa','wcag21a','wcag21aa','wcag22aa']}}));for(const v of a.violations)violations.push({route:'new Home '+sky,width:viewport.width,id:v.id,impact:v.impact,targets:v.nodes.map(n=>n.target),description:v.description});
+  }
+  await page.goto(base+'/?sky=evening');await page.locator('[data-diya]').click();await page.locator('.hs-mine').waitFor({state:'attached'});assert.match(await page.locator('#hs-line').innerText(),/on the river/);await page.reload();await page.locator('a.hs-cta[href="/play/today"]').waitFor();
+  await page.evaluate(()=>window.scrollTo(0,1500));await page.locator('.site-nav a').first().waitFor({state:'visible'});
+  // With the switch off, the earlier Home comes back whole.
+  store.state.features['new-home']={mode:'off'};await page.goto(base+'/');await page.locator('#next-festival a').waitFor();assert.equal(await page.locator('.hs').count(),0);assert.ok(await page.locator('.home-play').isVisible());assert.ok(await page.locator('.site-nav a').first().isVisible());assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth+1),false,'earlier Home overflows');delete store.state.features['new-home'];
   // Sankalp: a guest picks several resolutions, writes one, and ticks them on the plant page. Typed words stay text. Five is the most.
   await page.goto(base+'/sankalp?pick=read,quiet');assert.deepEqual(await page.locator('.sk-list li').allInnerTexts(),['read 12 books','meditate every day']);await page.locator('[data-do="pick"]').click();
   await page.locator('#sk-own').fill('<b>sing</b> a bhajan');await page.locator('.sk-own button').click();for(const id of ['move','food','money'])await page.locator('[data-pick="'+id+'"]').click();assert.equal(await page.locator('.sk-picks [aria-pressed=true]').count(),5);assert.match(await page.locator('[data-sk-hint]').innerText(),/Five is plenty/);
