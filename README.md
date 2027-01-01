@@ -169,7 +169,7 @@ Every shloka is one lesson with the same layout: a script choice, the shloka sho
 
 ### New Year Sankalp
 
-`/sankalp` (`public/sankalp.js`) lets anyone pick a small promise, pour water on a plant and send a wish card. The promise, name and flower count live only in `localStorage` (`sg-sankalp`) and are never sent to the server. One flower can open per local day, flowers are never taken away, and missed days are not shown. Home shows eight common resolutions to tap from New Year's Eve to January 14, 2027, on the visitor's own date, and each opens `/sankalp?pick=<id>` with that choice made. Once a plant is growing, that tile shows the plant instead; the Practice page links to it all year. Clearing browser data removes the plant.
+`/sankalp` (`public/sankalp.js`) is for adults' year-long resolutions: pick up to five, or write your own, pour water on a plant and send a wish card. Each resolution can be ticked once per local day and shows how many days it was ticked; the first tick of a day opens one flower. Flowers are never taken away and missed days are not shown. Everything lives only in `localStorage` (`sg-sankalp`) and is never sent to the server, so clearing browser data removes it. Home shows eight common resolutions to select from New Year's Eve to January 14, 2027, on the visitor's own date, and passes them on as `/sankalp?pick=<id>,<id>`. Once a plant is growing, that tile shows the plant instead. The Practice page links to it all year.
 
 ### Reactions while waiting
 
