@@ -81,7 +81,7 @@
  function grownUps(){
   const lead=data.children.some(c=>c.mine);
   return '<section class="grown-card"><h2>Another grown-up at home?</h2>'+(sharing()?data.adults.map(a=>'<p class="grown-row"><strong>'+esc(a.name)+'</strong><button type="button" class="plain-link" data-unshare="'+esc(a.id)+'" aria-label="Stop sharing with '+esc(a.name)+'">Stop sharing</button></p>').join(''):'')
-   +(lead?'<p>They sign in on their own phone and see the children you added. Your own progress stays private to you.</p><div data-invite>'+(data.invited?'<p>An invite is waiting. It works once and ends after two days.</p><button type="button" class="family-button" data-send>Make a new invite</button> <button type="button" class="plain-link" data-cancel>Cancel the invite</button>':'<button type="button" class="family-button" data-send>Send an invite</button>')+'</div>':'')+'<p class="invite-status" role="status"></p></section>';
+   +(lead?'<p>They sign in on their own phone and see the children you added. Your own progress stays private to you.</p>'+(data.adminsOnly?'<p>For now this works only for site administrators.</p>':'')+'<div data-invite>'+(data.invited?'<p>An invite is waiting. It works once and ends after two days.</p><button type="button" class="family-button" data-send>Make a new invite</button> <button type="button" class="plain-link" data-cancel>Cancel the invite</button>':'<button type="button" class="family-button" data-send>Send an invite</button>')+'</div>':'')+'<p class="invite-status" role="status"></p></section>';
  }
  async function invite(){
   const status=app.querySelector('.invite-status');

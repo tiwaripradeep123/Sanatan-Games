@@ -4,10 +4,10 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),os=require('nod
 const {chromium}=require('playwright'),axe=require('axe-core'),{createApp}=require('../server');
 const shots=process.env.FAMILY_SHOTS;
 (async()=>{
- const dir=fs.mkdtempSync(path.join(os.tmpdir(),'sg-family-ui-')),{server,store}=createApp({DATA_DIR:dir,NODE_ENV:'test',HOST_CODE:'test-host',FAMILY_PROFILES:'on'});let browser;
+ const dir=fs.mkdtempSync(path.join(os.tmpdir(),'sg-family-ui-')),{server,store}=createApp({DATA_DIR:dir,NODE_ENV:'test',HOST_CODE:'test-host'});let browser;
  try{
   await new Promise(r=>server.listen(0,'127.0.0.1',r));const base='http://127.0.0.1:'+server.address().port,token='a'.repeat(64);
-  store.state.profiles.parent={id:'parent',name:'Parent',createdAt:'2026-01-01',googleId:'g-parent',adultConfirmedAt:'2026-12-31'};store.state.googleAccounts['g-parent']='parent';store.state.tokens[createHash('sha256').update(token).digest('hex')]='parent';
+  store.state.features.children={mode:'everyone'};store.state.profiles.parent={id:'parent',name:'Parent',createdAt:'2026-01-01',googleId:'g-parent',adultConfirmedAt:'2026-12-31'};store.state.googleAccounts['g-parent']='parent';store.state.tokens[createHash('sha256').update(token).digest('hex')]='parent';
   browser=await chromium.launch({headless:true});
   const context=await browser.newContext({viewport:{width:390,height:844}}),page=await context.newPage(),errors=[];await context.addCookies([{name:'sg_session',value:token,url:base}]);
   page.on('pageerror',e=>errors.push(e.message));page.on('console',m=>{if(/Content Security Policy/.test(m.text()))errors.push(m.text());});

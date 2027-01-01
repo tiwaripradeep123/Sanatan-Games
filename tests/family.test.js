@@ -2,10 +2,10 @@
 const test=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),os=require('node:os'),path=require('node:path'),{createHash}=require('node:crypto');
 const {createApp}=require('../server'),{daily}=require('../lib/daily'),{NOTICE}=require('../lib/family');
 const hash=t=>createHash('sha256').update(t).digest('hex'),DAY=86400000;
-async function setup(t,env={FAMILY_PROFILES:'on'}){
+async function setup(t,env={},open='everyone'){
  const dir=fs.mkdtempSync(path.join(os.tmpdir(),'sg-family-')),{server,store,sweepRooms}=createApp({DATA_DIR:dir,NODE_ENV:'test',HOST_CODE:'h',...env});
  await new Promise(r=>server.listen(0,'127.0.0.1',r));t.after(async()=>{server.closeAllConnections();await new Promise(r=>server.close(r));fs.rmSync(dir,{recursive:true,force:true});});
- const base='http://127.0.0.1:'+server.address().port,state=store.state;
+ const base='http://127.0.0.1:'+server.address().port,state=store.state;if(open)state.features.children={mode:open};
  const call=async(p,c,body)=>{const r=await fetch(base+p,{redirect:'manual',headers:{cookie:'sg_session='+c.repeat(64),...(body?{'Content-Type':'application/json'}:{})},...(body?{method:'POST',body:JSON.stringify(body)}:{})});return {status:r.status,headers:r.headers,data:r.headers.get('content-type')?.includes('json')?await r.json():null};};
  const person=(id,c,adult=true)=>{state.profiles[id]={id,name:id,createdAt:'2026-01-01',...(adult?{googleId:'g-'+id,adultConfirmedAt:'2026-12-31'}:{})};if(adult)state.googleAccounts['g-'+id]=id;state.tokens[hash(c.repeat(64))]=id;};
  const child=(name,more={})=>({action:'add',name,picture:'peacock',level:'listens',consent:true,version:NOTICE,pin:'2468',...more});
@@ -14,10 +14,21 @@ async function setup(t,env={FAMILY_PROFILES:'on'}){
  return {state,call,person,child,fam,finish,sweepRooms};
 }
 const points=async(s,c)=>(await s.call('/api/journey',c)).data.xp;
-test('children are off unless switched on, and "owner" opens them for the owner only',async t=>{
- let s=await setup(t,{});s.person('a','a');assert.deepEqual((await s.fam('a')).data,{enabled:false,ready:false});assert.equal((await s.fam('a',s.child('Chiku'))).status,403);
- s=await setup(t,{FAMILY_PROFILES:'owner',GOOGLE_ADMIN_OWNER_IDENTITY:'g-a:1'});s.person('a','a');s.person('b','b');
- assert.equal((await s.fam('a',s.child('Chiku'))).status,200);assert.equal((await s.fam('b',s.child('Mithu'))).status,403);assert.equal((await s.call('/api/nav-profile','b')).data.family,null);
+const OWNER='11111111-1111-4111-8111-111111111111';
+test('the switch starts at admins only, and nobody else sees or saves anything',async t=>{
+ const s=await setup(t,{GOOGLE_ADMIN_OWNER_IDENTITY:OWNER+':1'},null);s.person('a','a');s.person('b','b');s.state.profiles.a.googleId=OWNER;
+ assert.equal((await s.fam('a',s.child('Chiku'))).status,200);assert.deepEqual((await s.call('/api/nav-profile','a')).data.features,['children']);
+ assert.deepEqual((await s.fam('b')).data,{enabled:false,ready:false});assert.equal((await s.fam('b',s.child('Mithu'))).status,403);const nav=(await s.call('/api/nav-profile','b')).data;assert.equal(nav.family,null);assert.deepEqual(nav.features,[]);
+ const code=(await s.fam('a',{action:'invite'})).data.code;assert.equal((await s.fam('b',{action:'accept',code,consent:true,version:NOTICE,pin:'1357'})).status,403);
+ const kid=(await s.fam('a')).data.children[0].id;await s.fam('a',{action:'play',player:kid});s.state.features.children={mode:'off'};
+ assert.equal((await s.call('/api/nav-profile','a')).data.child,false,'switching it off puts the phone back with the grown-up');assert.equal((await s.call('/family','a')).status,303);assert.ok(s.state.profiles[kid],'progress is kept');
+});
+test('only the owner can change a switch',async t=>{
+ const s=await setup(t,{GOOGLE_ADMIN_OWNER_IDENTITY:OWNER+':1',GOOGLE_SIGNIN_ENABLED:'true',SUPABASE_AUTH_URL:'https://example.supabase.co',SUPABASE_PUBLISHABLE_KEY:'x',APP_ORIGIN:'https://example.test'},null);s.person('a','a');s.person('b','b');s.state.profiles.a.googleId=OWNER;
+ s.state.googleAdminSessions[hash('a'.repeat(64))]={identity:OWNER+':1',expires:Date.now()+60000};s.state.adminSessions[hash('b'.repeat(64))]=Date.now()+60000;
+ const set=(c,b)=>s.call('/api/admin/features',c,b);assert.equal((await set('b',{key:'children',mode:'everyone'})).status,403);assert.equal((await s.call('/api/admin','b')).data.features,null);
+ assert.equal((await set('a',{key:'constructor',mode:'off'})).status,400);assert.equal((await set('a',{key:'children',mode:'x'})).status,400);
+ assert.equal((await set('a',{key:'children',mode:'everyone'})).data.features[0].mode,'everyone');assert.equal((await s.fam('b',s.child('Mithu'))).status,200);
 });
 test('only a signed-in adult who agrees can add a child, and only the listed details are kept',async t=>{
  const s=await setup(t);s.person('a','a');s.person('g','b',false);
@@ -54,7 +65,7 @@ test('a child cannot reach the adult’s account, organizer tools, sign-in or ho
  const nav=(await s.call('/api/nav-profile','a')).data;assert.equal(nav.isAdmin,false);assert.equal(nav.signedIn,false);assert.equal(nav.family.active.name,'Chiku');
 });
 test('other players see a child’s picture name, and children stay out of the results archive',async t=>{
- const s=await setup(t,{FAMILY_PROFILES:'on',SUPABASE_URL:'https://example.supabase.co',SUPABASE_SECRET_KEY:'k'}),real=globalThis.fetch;t.mock.method(globalThis,'fetch',(u,o)=>String(u).includes('supabase')?Promise.reject(Error('offline')):real(u,o));
+ const s=await setup(t,{SUPABASE_URL:'https://example.supabase.co',SUPABASE_SECRET_KEY:'k'}),real=globalThis.fetch;t.mock.method(globalThis,'fetch',(u,o)=>String(u).includes('supabase')?Promise.reject(Error('offline')):real(u,o));
  s.person('a','a');s.person('h','b');const id=(await s.fam('a',s.child('Chiku'))).data.children[0].id;await s.fam('a',{action:'play',player:id});
  await s.call('/api/admin/login','b',{code:'h'});const code=(await s.call('/api/rooms','b',{title:'T'})).data.code;
  await s.call('/api/rooms/'+code+'/join','a',{name:'Chiku Sharma'});await s.call('/api/rooms/'+code+'/join','b',{name:'Host'});
@@ -125,9 +136,9 @@ test('an invite shares the children with one more adult, once, and keeps the adu
  assert.equal((await s.call('/api/nav-profile','b')).data.child,false,'their phone goes back to their own face');assert.deepEqual((await s.fam('b')).data.children.map(x=>x.name),['Mithu']);
  const late=(await s.fam('a',{action:'invite'})).data.code;clock+=48*3600000+1;assert.equal((await s.fam('b',{action:'look',code:late})).status,404,'it ends after two days');
 });
-test('the other adult keeps a child when the first deletes their account, and the owner can invite someone in owner mode',async t=>{
- const s=await setup(t,{FAMILY_PROFILES:'owner',GOOGLE_ADMIN_OWNER_IDENTITY:'g-a:1'});s.person('a','a');s.person('b','b');
- await s.fam('a',s.child('Chiku'));const code=(await s.fam('a',{action:'invite'})).data.code;assert.equal((await s.fam('b',s.child('x'))).status,403);
+test('the other adult keeps a child when the first deletes their account',async t=>{
+ const s=await setup(t);s.person('a','a');s.person('b','b');
+ await s.fam('a',s.child('Chiku'));const code=(await s.fam('a',{action:'invite'})).data.code;
  assert.equal((await s.fam('b',{action:'accept',code,consent:true,version:NOTICE,pin:'1357'})).status,200);assert.equal((await s.fam('b')).data.ready,true);
  await s.call('/api/account/delete','a',{confirm:'DELETE'});const left=Object.values(s.state.profiles).filter(p=>p.child);
  assert.equal(left.length,1);assert.deepEqual(left[0].child.adults,['b']);
