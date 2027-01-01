@@ -25,7 +25,7 @@
   catch{/* The pick stays on the server and is offered again in the story book. */}
  }
  async function book(app){
-  const data=await api(),kinds=[['figure','Stories'],['virtue','Virtues']];
+  const data=await api(),kinds=[['figure','Stories'],['virtue','Virtues'],['festival','Festivals']];
   app.innerHTML='<h1>My story book</h1><p>'+(data.count?data.count+' of '+data.total+' stories so far. Tap one to read it again.':'Finish a game, lesson or practice, then pick a story to keep here. You can keep two a day.')+'</p><div id="story-waiting"></div>'+kinds.map(([kind,label])=>'<h2>'+label+'</h2><ul class="story-book">'+data.cards.filter(c=>c.kind===kind).sort((a,b)=>b.owned-a.owned).map(c=>'<li>'+(c.owned?choice(c):'<div class="story-tile story-blank"><small>'+esc(c.name)+'</small></div>')+'</li>').join('')+'</ul>').join('')+(data.count<data.total?'<p><a class="primary wide-action" href="/play">Play to find more stories</a></p>':'<p>Your book is full. Who would you like to read it to?</p>')+'<dialog class="story-dialog"><div></div><button type="button" class="primary wide-action" data-close>Close</button></dialog>';
   app.setAttribute('aria-busy','false');
   const dialog=app.querySelector('dialog'),open=c=>{dialog.firstElementChild.innerHTML=full(c);dialog.showModal();};
@@ -33,8 +33,22 @@
   app.querySelectorAll('.story-book').forEach(list=>list.addEventListener('click',e=>{const b=e.target.closest('[data-story]');if(b)open(data.cards.find(c=>c.id===b.dataset.story));}));
   if(data.offer){const box=document.createElement('section');box.className='card story-pick';app.querySelector('#story-waiting').append(box);picker(box,data,async r=>{await book(app);const shown=app.querySelector('dialog');shown.firstElementChild.innerHTML=full(r.card);shown.showModal();});}
  }
+ // Three things to do for a festival, each with its own card. Buttons on the page carry data-celebrate.
+ async function chapter(box,app,festival){
+  let cards=(await api()).cards.filter(c=>c.festival===festival);
+  const paint=()=>{const n=cards.filter(c=>c.owned).length;
+   box.innerHTML='<h2>'+(n===cards.length?'You did all three!':'Three things to do, three cards to keep')+'</h2><p>'+(n===cards.length?'These cards are in your story book. Tap one to read it again.':'Do them in any order, on any day.')+'</p><ul class="story-book story-chapter">'+cards.map(c=>'<li>'+(c.owned?choice(c):'<a class="story-tile story-blank" href="#'+esc(c.step)+'"><strong>'+esc({story:'Read',quiz:'Play',make:'Make'}[c.step])+'</strong><small>'+esc(c.name)+'</small></a>')+'</li>').join('')+'</ul><div class="story-new"></div>';
+   app.querySelectorAll('[data-celebrate]').forEach(b=>{const done=cards.some(c=>c.step===b.dataset.celebrate&&c.owned);b.disabled=done;b.textContent=done?'Done ✓':b.dataset.label;});};
+  const reveal=c=>{const spot=box.querySelector('.story-new');spot.innerHTML='<div class="card story-pick">'+full(c)+'</div>';spot.querySelector('h2').focus({preventScroll:true});spot.scrollIntoView({block:'center',behavior:'auto'});};
+  box.onclick=e=>{const b=e.target.closest('[data-story]');if(b)reveal(cards.find(c=>c.id===b.dataset.story));};
+  app.querySelectorAll('[data-celebrate]').forEach(b=>b.addEventListener('click',async()=>{b.disabled=true;const note=b.nextElementSibling;note.textContent='';
+   try{const r=await celebrate(festival,{step:b.dataset.celebrate});cards=r.cards.filter(c=>c.festival===festival);paint();reveal(r.card);window.SanatanSound?.play('correct');}catch(e){b.disabled=false;note.textContent=e.message;}}));
+  paint();
+ }
+ async function celebrate(festival,body){const r=await fetch('/api/festivals/'+festival,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}),d=await r.json();if(!r.ok)throw Error(d.error||'That did not work. Please try again.');return d;}
+ async function festivalCard(box,festival,body){const r=await celebrate(festival,body);box.innerHTML='<section class="card story-pick"><p><strong>'+(r.added?'A Sankranti card for your story book':'Already in your story book')+'</strong></p>'+full(r.card)+'</section>';window.SanatanSound?.play('correct');}
  // A link to the book, with the count filled in once it is known.
  const strip=()=>'<a class="story-strip" href="/stories"><img src="/clues/book.webp" alt="" width="64" height="64"><span><strong>My story book</strong><small data-story-count>Keep a story after every game</small></span></a>';
  async function fill(){const spots=document.querySelectorAll('[data-story-count]');if(!spots.length)return;try{const d=await api(),text=d.offer&&d.left?'A story is waiting for you to pick':d.count?d.count+' of '+d.total+' stories':'Keep a story after every game';spots.forEach(s=>{s.textContent=text;});}catch{}}
- window.SanatanCards={offer,clear,book,strip,fill};
+ window.SanatanCards={chapter,festivalCard,offer,clear,book,strip,fill};
 })();

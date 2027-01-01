@@ -1,11 +1,11 @@
 'use strict';
 const test=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path');
-const {createCards,CARDS,TAMBOLA}=require('../lib/cards'),{createDaily,daily}=require('../lib/daily'),{createBhagwan,BANK}=require('../lib/bhagwan'),{createMoksha}=require('../lib/moksha'),{createGuestMerge}=require('../lib/guest-merge'),{createAccounts}=require('../lib/account');
+const {createCards,CARDS,EXTRA,TAMBOLA}=require('../lib/cards'),{createDaily,daily}=require('../lib/daily'),{createBhagwan,BANK}=require('../lib/bhagwan'),{createMoksha}=require('../lib/moksha'),{createGuestMerge}=require('../lib/guest-merge'),{createAccounts}=require('../lib/account');
 const {FILES}=require('../lib/clue-art'),{byId}=require('../games/tambola');
 const fake=(...ids)=>({state:{profiles:Object.fromEntries(ids.map(id=>[id,{id}]))},save(){}}),T0=Date.parse('2027-01-02T12:00:00Z'),DAY=86400000;
 test('24 cards, each with its own picture, and every game name leads to a card',()=>{
- assert.equal(CARDS.length,24);assert.equal(new Set(CARDS.map(c=>c.picture)).size,24);
- for(const c of CARDS){assert.ok(FILES.has(c.picture+'.webp')&&fs.existsSync(path.join(__dirname,'../public/clues',c.picture+'.webp')),c.picture);assert.ok(c.story.length<260&&c.talk.endsWith('?'),c.id);}
+ assert.equal(CARDS.length,24);assert.equal(new Set(CARDS.map(c=>c.picture)).size,24);assert.equal(new Set([...CARDS,...EXTRA].map(c=>c.picture)).size,27);
+ for(const c of [...CARDS,...EXTRA]){assert.ok(FILES.has(c.picture+'.webp')&&fs.existsSync(path.join(__dirname,'../public/clues',c.picture+'.webp')),c.picture);assert.ok(c.story.length<260&&c.talk.endsWith('?'),c.id);}
  for(const [name] of BANK)assert.ok(CARDS.some(c=>c.name===name),name);
  for(const [id,card] of Object.entries(TAMBOLA)){assert.ok(byId[id]);assert.ok(CARDS.some(c=>c.id===card));}
 });
@@ -47,4 +47,10 @@ test('guest stories and scores join an account once, and go when it is deleted',
  store.state.profiles.a.googleId='u';createGuestMerge(store).merge('g','a');const s=store.state;
  assert.deepEqual(s.storyCards,{a:{ram:1,sita:6}});assert.deepEqual(s.cardOffers,{a:['agni']});assert.deepEqual(Object.keys(s.dailyResults).sort(),['2027-01-01:a','2027-01-02:a']);assert.equal(s.bhagwanResults['r1:a'].points,10);
  createAccounts(store).remove('a');for(const k of ['storyCards','cardOffers','dailyResults','bhagwanResults'])assert.deepEqual(s[k],{},k);
+});
+test('each Sankranti step gives its own card once, outside the two a day',()=>{
+ const store=fake('a'),cards=createCards(store,{now:()=>T0}),qs=require('../lib/daily').kite('2027-01-14').questions,go=b=>cards.celebrate('a','makar-sankranti',b,qs);
+ for(const bad of [{step:'quiz'},{step:'quiz',picks:[0]},{step:'nope'},{}])assert.throws(()=>go(bad),{status:400});assert.equal(cards.count('a'),0);
+ assert.equal(go({step:'story'}).added,true);assert.equal(go({step:'story'}).added,false);go({step:'make'});const v=go({step:'quiz',picks:qs.map(()=>0)});
+ assert.equal(v.count,3);assert.equal(v.total,27);assert.equal(v.left,2);assert.equal(v.offer,null);cards.offer('a');assert.ok(cards.view('a').offer.every(c=>c.kind!=='festival'));
 });
