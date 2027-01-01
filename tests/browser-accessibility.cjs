@@ -17,6 +17,7 @@ const {chromium}=require('playwright'),axe=require('axe-core'),{createApp}=requi
    if(route==='/'&&viewport.width<751){await page.locator('.site-nav a').first().waitFor({state:'hidden'});await page.evaluate(()=>window.scrollTo(0,1500));await page.locator('.site-nav a').first().waitFor({state:'visible'});}
    for(const a of await page.locator('.site-nav a').all()){assert.ok(await a.isVisible(),route);assert.ok(await a.locator('span').isVisible(),route);}
    assert.ok(await page.locator('.brand-icon img').isVisible(),route);
+   assert.equal(await page.locator('.brand-icon img').evaluate(img=>getComputedStyle(img).opacity==='1'&&img.getBoundingClientRect().width>=70),true,route+' shows the logo');
    assert.equal(await page.locator('.brand-icon img').evaluate(img=>img.complete&&img.naturalWidth>0&&getComputedStyle(img).objectFit==='contain'&&getComputedStyle(img).transform==='none'),true,route);
    const overflow=await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth+1);assert.equal(overflow,false,route+' overflows viewport '+viewport.width);
    if(viewport.width!==320){
