@@ -32,6 +32,8 @@ const {chromium}=require('playwright'),axe=require('axe-core'),{createApp}=requi
   }
   await page.goto(base+'/?sky=evening');await page.locator('[data-diya]').click();await page.locator('.hs-mine').waitFor({state:'attached'});assert.match(await page.locator('#hs-line').innerText(),/on the river/);await page.reload();await page.locator('a.hs-cta[href="/play/today"]').waitFor();
   await page.evaluate(()=>window.scrollTo(0,1500));await page.locator('.site-nav a').first().waitFor({state:'visible'});
+  // With the switch off, the earlier Home comes back whole.
+  store.state.features['new-home']={mode:'off'};await page.goto(base+'/');await page.locator('#next-festival a').waitFor();assert.equal(await page.locator('.hs').count(),0);assert.ok(await page.locator('.home-play').isVisible());assert.ok(await page.locator('.site-nav a').first().isVisible());assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth+1),false,'earlier Home overflows');delete store.state.features['new-home'];
   // Sankalp: a guest picks several resolutions, writes one, and ticks them on the plant page. Typed words stay text. Five is the most.
   await page.goto(base+'/sankalp?pick=read,quiet');assert.deepEqual(await page.locator('.sk-list li').allInnerTexts(),['read 12 books','meditate every day']);await page.locator('[data-do="pick"]').click();
   await page.locator('#sk-own').fill('<b>sing</b> a bhajan');await page.locator('.sk-own button').click();for(const id of ['move','food','money'])await page.locator('[data-pick="'+id+'"]').click();assert.equal(await page.locator('.sk-picks [aria-pressed=true]').count(),5);assert.match(await page.locator('[data-sk-hint]').innerText(),/Five is plenty/);

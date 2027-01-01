@@ -20,3 +20,11 @@ test('the new Home keeps every link the current Home has',()=>{
  for(const l of links)if(l!=='/new-year')assert.ok(page.includes('"'+l+'"'),l);
 });
 test('the page obeys the site rule against inline styles',()=>{assert.doesNotMatch(load().html(),/\sstyle=/);});
+test('the new Home is on for everyone until the owner switches it off',async t=>{
+ const os=require('node:os'),{createApp}=require('../server'),dir=fs.mkdtempSync(path.join(os.tmpdir(),'sg-home-')),{server,store}=createApp({DATA_DIR:dir,NODE_ENV:'test',HOST_CODE:'h'});
+ await new Promise(r=>server.listen(0,'127.0.0.1',r));t.after(async()=>{server.closeAllConnections();await new Promise(r=>server.close(r));fs.rmSync(dir,{recursive:true,force:true});});
+ const home=async()=>(await fetch('http://127.0.0.1:'+server.address().port+'/')).text();
+ assert.doesNotMatch(await home(),/data-home/);
+ for(const mode of ['off','admins']){store.state.features['new-home']={mode};assert.match(await home(),/^<!doctype html><html data-home="earlier" /,mode);}
+ store.state.features['new-home']={mode:'everyone'};assert.doesNotMatch(await home(),/data-home/);
+});

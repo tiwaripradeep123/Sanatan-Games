@@ -12,7 +12,7 @@
  /* Today's five and the kite quiz */
  const isKite=route==='/play/kite-quiz';let quiz=null,at=0,score=0,picked=null,picks=[];
  // The day count used to live only in this browser. Keep the higher of the two, so nobody loses days.
- function streak(){let s={days:0,last:''};try{const x=JSON.parse(localStorage.getItem('sg-today')||'{}');if(Number.isInteger(x.days)&&typeof x.last==='string')s=x;}catch{}if(!isKite&&s.last!==quiz.day){s={days:s.days+1,last:quiz.day};try{localStorage.setItem('sg-today',JSON.stringify(s));}catch{}}return s.days;}
+ function streak(){let s={days:0,last:''};try{const x=JSON.parse(localStorage.getItem(window.SanatanPlayer.key('sg-today'))||'{}');if(Number.isInteger(x.days)&&typeof x.last==='string')s=x;}catch{}if(!isKite&&s.last!==quiz.day){s={days:s.days+1,last:quiz.day};try{localStorage.setItem(window.SanatanPlayer.key('sg-today'),JSON.stringify(s));}catch{}}return s.days;}
  function question(focus){
   const q=quiz.questions[at],done=picked!==null,total=quiz.questions.length;
   const right=done&&picked===q.answer;

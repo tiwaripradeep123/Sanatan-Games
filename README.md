@@ -183,6 +183,34 @@ Guess the Bhagwan now saves each player's result when the game ends (25 XP for t
 
 Makar Sankranti adds three festival cards on its own page: read the story, finish the kite quiz, and make something. They can be earned at any time and do not use up a daily pick. `EXTRA` in `lib/cards.js` holds them.
 
+## Child profiles
+
+One phone, several players. A signed-in adult adds up to six children on `/family`; a child has a nickname, a picture and a starting level, and no login. `/players` asks "Who is playing?". Code: `lib/family.js`, `public/family.js`, pictures in `public/faces`.
+
+- **Behind a switch.** See "Features being tried" below. It starts as admins only. Opening it to everyone is a launch decision that needs a check of children's privacy law (COPPA in the United States, the DPDP Act in India) and a decision on whether the signed-in adult's tick box is enough consent. The site cannot send email, so there is no confirmation email step. Switching it off hides the children and keeps their progress.
+- **A child is a profile.** Points, lessons, story cards, daily results and games are stored under the child's own profile id, so nothing else needs to know about children. The session points at whoever is playing, and `grownUps` remembers the adult behind it.
+- **PIN.** Child to child is one tap. Going back to the adult needs the four-number PIN, with a ten-minute wait after five wrong tries. Someone who forgot it signs out and signs in with Google again.
+- **While a child plays** the account, hosting, community and organizer pages and their APIs are closed on the server. Other players in a room see the picture's name, not the nickname.
+- **Wrong face?** For 15 minutes after Today's five, a lesson or a practice, "Saved for ..." can move the result to another player.
+- **Deleting.** An adult can delete a child at any time, deleting the adult's account deletes their children, and a child nobody has played as for 365 days is removed. Daily copies follow within seven days.
+- The sankalp and the Today streak still live in the browser, now under one key per child.
+- Changing what is kept about a child means a new `NOTICE` version in `lib/family.js` and new wording in `public/family.js` and on `/privacy`.
+
+### The same shloka at three levels
+
+`/learn/path` is a child's own page: each shloka in `lib/shloka-path.js` is four steps, one per line. `listens` taps a picture for one word, `reads-a-little` finds the missing word and `reads-well` picks the line's meaning. The level comes from the child's profile. Finishing all four steps completes the shloka lesson once (15 XP). A grown-up with children sees the words, a thought and a question for home inside the normal lesson.
+
+- To add a shloka, publish it in the Content Manager and add an entry with the same id to `SHLOKAS`. Pictures are `public/faces/word-*.svg`. Ask a knowledgeable person to check the words and meanings.
+- Words are read aloud by the phone's own Hindi voice. It is not a trained Sanskrit voice; a phone without one shows "Say it out loud together". Recorded chanting would be better.
+
+### A second grown-up
+
+On `/family` a grown-up can send one invite at a time. The link is `/family#invite=<code>`: the code sits after the `#`, so it never reaches server logs, only its fingerprint is stored, and it works once within 48 hours. Before accepting, the other person sees only who sent it. They sign in with their own Google account, tick a box and choose their own PIN. Both then see the same children, including ones added later, and never each other's own progress. The adult who added a child (`child.adults[0]`) is the only one who can delete that child or invite others; either adult can stop sharing. If that adult deletes their account, the other keeps the child. While the switch is on admins only, only another admin can accept an invite.
+
 ## Moksha Patam boards
 
 There are two boards: Moksha Patam (54 squares) and Lotus Pond (28 pads, for kids). `lib/moksha.js` holds the links and rules; `public/moksha-boards.js` holds the drawing, with a searched path for every snake and ladder so that none crosses a number, a name or another path. Change both together: `tests/moksha.test.js` checks that they agree and measures the gaps. The 36, 64 and 100 square boards are retired. A room that began on one keeps its links and can be finished, and its rematch uses the 54-square board.
+
+## Features being tried
+
+The owner has a "Features being tried" panel at `/admin`. Each feature is off, admins only or everyone, and a change takes effect at once. `lib/features.js` lists them, each with a `start` that applies until the owner saves a choice; the choice is saved in `state.json` under `features`. Admins are the accounts that manage the site (owner, server-configured and enrolled), so it works whenever they are signed in, not only during a 12-hour organizer session. On the server ask `featureOn(req, key)`, also while rendering a page; in the browser read `features` from `/api/nav-profile`, which lists what this visitor may see.

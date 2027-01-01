@@ -18,7 +18,7 @@
  }
  // Passing the same id again moves the same picker, so a page that redraws itself does not start over.
  async function offer(anchor,where='beforeend',id=null){
-  if(!anchor)return;if(id&&id===key&&node){anchor.insertAdjacentElement(where,node);return;}
+  if(!anchor)return;if(!(id&&id===key&&node))void window.SanatanFamily?.saved(anchor);if(id&&id===key&&node){anchor.insertAdjacentElement(where,node);return;}
   clear();const box=node=document.createElement('section');key=id;box.className='card story-pick';box.hidden=true;anchor.insertAdjacentElement(where,box);
   try{const data=await api();if(node!==box||!data.offer)return;
    picker(box,data,r=>{box.innerHTML=full(r.card)+'<p>'+r.count+' of '+r.total+' stories in your book.</p>'+bookLink;box.querySelector('h2').focus({preventScroll:true});box.scrollIntoView({block:'nearest'});});box.hidden=false;}

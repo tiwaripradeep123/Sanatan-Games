@@ -1,7 +1,7 @@
 'use strict';
 // New Year Sankalp at /sankalp, and its tile on Home. The promise, name and flowers stay in this browser: nothing is sent to the server.
 (()=>{
- const KEY='sg-sankalp',FROM='2026-12-31',START='2027-01-01',UNTIL='2027-01-14',MOST=108;
+ const KEY=window.SanatanPlayer?.key('sg-sankalp')||'sg-sankalp',FROM='2026-12-31',START='2027-01-01',UNTIL='2027-01-14',MOST=108;
  // Year-long resolutions for grown-ups: [button, words for one person, words for a family, icon, link shown under the plant]
  const PROMISES={
   move:['Get fit','exercise four days a week','exercise together four days a week','<path d="M6 7v10M18 7v10M3 10v4M21 10v4M6 12h12"/>'],
