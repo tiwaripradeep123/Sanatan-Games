@@ -182,3 +182,16 @@ Finishing a game, Today's five, a lesson or a breathing practice lets a player p
 Guess the Bhagwan now saves each player's result when the game ends (25 XP for taking part, up to 35 a day), and Today's five saves the first try of each day (15 XP). Both appear in My Journey. Picks and results are kept in `state.json` (`storyCards`, `cardOffers`, `bhagwanResults`, `dailyResults`), move with a guest who signs in, and are removed when an account is deleted.
 
 Makar Sankranti adds three festival cards on its own page: read the story, finish the kite quiz, and make something. They can be earned at any time and do not use up a daily pick. `EXTRA` in `lib/cards.js` holds them.
+
+## Child profiles
+
+One phone, several players. A signed-in adult adds up to six children on `/family`; a child has a nickname, a picture and a starting level, and no login. `/players` asks "Who is playing?". Code: `lib/family.js`, `public/family.js`, pictures in `public/faces`.
+
+- **Off by default.** `FAMILY_PROFILES` is `off`, `owner` (only the account pinned in `GOOGLE_ADMIN_OWNER_IDENTITY`) or `on`. While it is off nothing about a child can be saved. Turning it on for everyone is a launch decision that needs a check of children's privacy law (COPPA in the United States, the DPDP Act in India) and a decision on whether the signed-in adult's tick box is enough consent. The site cannot send email, so there is no confirmation email step.
+- **A child is a profile.** Points, lessons, story cards, daily results and games are stored under the child's own profile id, so nothing else needs to know about children. The session points at whoever is playing, and `grownUps` remembers the adult behind it.
+- **PIN.** Child to child is one tap. Going back to the adult needs the four-number PIN, with a ten-minute wait after five wrong tries. Someone who forgot it signs out and signs in with Google again.
+- **While a child plays** the account, hosting, community and organizer pages and their APIs are closed on the server. Other players in a room see the picture's name, not the nickname.
+- **Wrong face?** For 15 minutes after Today's five, a lesson or a practice, "Saved for ..." can move the result to another player.
+- **Deleting.** An adult can delete a child at any time, deleting the adult's account deletes their children, and a child nobody has played as for 365 days is removed. Daily copies follow within seven days.
+- The sankalp and the Today streak still live in the browser, now under one key per child.
+- Changing what is kept about a child means a new `NOTICE` version in `lib/family.js` and new wording in `public/family.js` and on `/privacy`.
