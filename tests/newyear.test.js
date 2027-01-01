@@ -19,8 +19,8 @@ test('shared card links have their own preview picture',()=>{
 test('sharing sends the picture alone, so apps post the card and not a link preview',()=>{
  assert.match(code,/navigator\.share\(\{files:\[file\]\}\)/);assert.doesNotMatch(code,/Make your own card/);
 });
-test('there are ten cards and every painted one has its pictures',()=>{
- const ids=[...code.matchAll(/^  \{id:'([a-z]+)'/gm)].map(m=>m[1]),painted=[...code.matchAll(/^  \{id:'([a-z]+)'[^\n]*picture:true/gm)].map(m=>m[1]);
- assert.equal(new Set(ids).size,10);assert.equal(painted.length,8);
- for(const id of painted)for(const end of ['','-small'])assert.ok(fs.existsSync(path.join(__dirname,'../public/cards',id+end+'.webp')),id+end);
+test('there are ten cards and every one has its pictures',()=>{
+ const ids=[...code.matchAll(/^  \{id:'([a-z]+)'/gm)].map(m=>m[1]);
+ assert.equal(ids.length,10);assert.equal(new Set(ids).size,10);
+ for(const id of ids)for(const end of ['','-small'])assert.ok(fs.existsSync(path.join(__dirname,'../public/cards',id+end+'.webp')),id+end);
 });

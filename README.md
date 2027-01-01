@@ -165,7 +165,7 @@ Every shloka is one lesson with the same layout: a script choice, the shloka sho
 
 ## New Year 2027
 
-`public/newyear.js` swaps the main Home tile on the visitor's own December 31 (countdown) and January 1 (greeting and party popper), and runs the card maker at `/new-year`. The date comes from `SanatanDay.today()`. Cards are drawn in the browser; names and wishes are never sent to the server. The tile turns itself off on January 2 and the Home link to the cards after January 7. There is no stored data, so reverting the commit removes everything.
+`public/newyear.js` swaps the main Home tile on the visitor's own December 31 (countdown) and January 1 (greeting and party popper), and runs the card maker at `/new-year`. The date comes from `SanatanDay.today()`. The ten card pictures in `public/cards` were modelled and rendered for this site; the wish and name are drawn on top in the browser as bordered letters and are never sent to the server. The tile turns itself off on January 2 and the Home link to the cards after January 7. There is no stored data, so reverting the commit removes everything.
 
 ### New Year Sankalp
 
