@@ -106,3 +106,29 @@ test('a child walks a shloka step by step, it counts as one lesson, and a step c
  await s.fam('a',{action:'play',player:'me',pin:'2468'});const kids=(await s.fam('a')).data.children;assert.equal(kids[0].earned.steps,3);assert.equal(kids[0].week.at(-1),true);
  await s.fam('a',{action:'remove',id:a});assert.equal(s.state.pathSteps[a],undefined);
 });
+test('an invite shares the children with one more adult, once, and keeps the adults private',async t=>{
+ let clock=Date.now();t.mock.method(Date,'now',()=>clock);
+ const s=await setup(t);for(const [id,c] of [['a','a'],['b','b'],['c','c']]){s.person(id,c);s.state.profiles[id].googleName='Grown '+id;}s.person('g','d',false);
+ assert.equal((await s.fam('a',{action:'invite'})).status,409);const kid=(await s.fam('a',s.child('Chiku'))).data.children[0].id;
+ const first=(await s.fam('a',{action:'invite'})).data.code,code=(await s.fam('a',{action:'invite'})).data.code;assert.ok(!JSON.stringify(s.state).includes(code),'only a fingerprint is stored');
+ assert.equal((await s.fam('b',{action:'look',code:first})).status,404,'a new invite ends the old one');
+ const look=await s.fam('d',{action:'look',code});assert.equal(look.data.from,'Grown a');assert.ok(!JSON.stringify(look.data).includes('Chiku'));
+ const yes={action:'accept',code,consent:true,version:NOTICE,pin:'1357'};
+ assert.equal((await s.fam('d',yes)).status,403,'a guest cannot join');assert.equal((await s.fam('a',yes)).status,409);assert.equal((await s.fam('b',{...yes,consent:false})).status,400);assert.equal((await s.fam('b',{...yes,pin:'1'})).status,400);
+ assert.equal((await s.fam('b',{action:'play',player:kid})).status,404);
+ const joined=await s.fam('b',yes);assert.equal(joined.status,200);assert.equal(joined.data.children[0].name,'Chiku');assert.equal(joined.data.adults[0].name,'Grown a');assert.equal((await s.fam('c',yes)).status,404,'an invite works once');
+ await s.finish('b');await s.fam('b',{action:'play',player:kid});await s.finish('b');
+ const mine=(await s.fam('a')).data;assert.equal(mine.children[0].earned.points,15,'both see the same progress');assert.equal(await points(s,'a'),0);assert.ok(!JSON.stringify(mine.adults).includes('points'));
+ await s.fam('b',{action:'play',player:'me',pin:'1357'});assert.equal((await s.fam('b',{action:'remove',id:kid})).status,403,'only the adult who added a child can delete them');
+ await s.fam('b',s.child('Mithu'));assert.deepEqual((await s.fam('a')).data.children.map(x=>[x.name,x.mine]),[['Chiku',true],['Mithu',false]],'children added later are shared too');
+ await s.fam('b',{action:'play',player:kid});const split=await s.fam('a',{action:'unshare',id:'b'});assert.deepEqual(split.data.children.map(x=>x.name),['Chiku']);
+ assert.equal((await s.call('/api/nav-profile','b')).data.child,false,'their phone goes back to their own face');assert.deepEqual((await s.fam('b')).data.children.map(x=>x.name),['Mithu']);
+ const late=(await s.fam('a',{action:'invite'})).data.code;clock+=48*3600000+1;assert.equal((await s.fam('b',{action:'look',code:late})).status,404,'it ends after two days');
+});
+test('the other adult keeps a child when the first deletes their account, and the owner can invite someone in owner mode',async t=>{
+ const s=await setup(t,{FAMILY_PROFILES:'owner',GOOGLE_ADMIN_OWNER_IDENTITY:'g-a:1'});s.person('a','a');s.person('b','b');
+ await s.fam('a',s.child('Chiku'));const code=(await s.fam('a',{action:'invite'})).data.code;assert.equal((await s.fam('b',s.child('x'))).status,403);
+ assert.equal((await s.fam('b',{action:'accept',code,consent:true,version:NOTICE,pin:'1357'})).status,200);assert.equal((await s.fam('b')).data.ready,true);
+ await s.call('/api/account/delete','a',{confirm:'DELETE'});const left=Object.values(s.state.profiles).filter(p=>p.child);
+ assert.equal(left.length,1);assert.deepEqual(left[0].child.adults,['b']);
+});

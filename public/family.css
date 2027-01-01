@@ -35,3 +35,4 @@
 #family-app h1[tabindex]:focus{outline:0}
 .deeper dl{margin:0}.deeper dl div{display:flex;justify-content:space-between;align-items:baseline;gap:14px;padding:.3rem 0}.deeper dt{font-weight:700;font-size:1.3rem}.deeper dd{margin:0;text-align:right}
 .ask-tonight{background:var(--c-maroon);color:var(--c-gold-text);border-radius:24px;padding:16px 20px;margin:1rem 0}.ask-tonight p{margin:0}.ask-tonight strong{font-size:1.35rem}
+.grown-row{display:flex;justify-content:space-between;align-items:center;gap:10px}.grown-card .invite-link{width:100%;box-sizing:border-box;min-height:48px;border:0;border-radius:16px;padding:4px 14px;margin:8px 0 12px;background:var(--c-cream);color:var(--c-ink);font:inherit}.grown-card label{color:inherit}.invite-status:empty{display:none}

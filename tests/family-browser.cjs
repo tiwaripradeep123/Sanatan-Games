@@ -71,6 +71,14 @@ const shots=process.env.FAMILY_SHOTS;
   await page.evaluate(()=>sessionStorage.setItem('old','1'));await page.goto(base+'/play/bhakti-tambola?join=ABCD');await page.locator('#header-face:visible').waitFor();assert.match(page.url(),/bhakti-tambola/);
 
   await page.goto(base+'/family');await h1('Your family');await page.locator('[data-edit]').first().click();await page.locator('[data-remove]').click();await check('7-delete');await page.locator('[data-yes]').click();await h1('Your family');assert.equal(await page.locator('.kid-card').count(),1);
+  // A second grown-up opens the invite on another phone: first signed out, then with their own account.
+  await page.locator('[data-send]').click();const link=await page.locator('#invite-link').inputValue();assert.match(link,/\/family#invite=[\w-]{32}$/);await check('16-invite');
+  store.state.profiles.parent.googleName='Asha';const other=await browser.newContext({viewport:{width:390,height:844}}),phone=await other.newPage();phone.on('pageerror',e=>errors.push(e.message));
+  await phone.goto(link);await phone.locator('main h1',{hasText:'Asha invites you'}).waitFor();assert.ok(!phone.url().includes('invite'));assert.equal(await phone.locator('main a.family-button').getAttribute('href'),'/auth/google?return=/family');
+  store.state.profiles.second={id:'second',name:'Second',createdAt:'2026-01-01',googleId:'g-second',adultConfirmedAt:'2026-12-31'};store.state.googleAccounts['g-second']='second';store.state.tokens[createHash('sha256').update('b'.repeat(64)).digest('hex')]='second';await other.addCookies([{name:'sg_session',value:'b'.repeat(64),url:base}]);
+  await phone.reload();await phone.locator('#pin').fill('1357');await phone.locator('[name=consent]').check();if(shots)await phone.screenshot({path:path.join(shots,'17-join.png'),fullPage:true});await phone.locator('.child-form [type=submit]').click();await phone.locator('.kid-card h2',{hasText:'Mithu'}).waitFor();assert.match(await phone.locator('.grown-row').innerText(),/Asha/);
+  await phone.locator('[data-edit]').click();assert.equal(await phone.locator('[data-remove]').count(),0);await other.close();
+
   await page.goto(base+'/privacy');await page.locator('h2',{hasText:'Child profiles'}).waitFor();
   assert.deepEqual(errors,[]);console.log('Family browser checks passed');
  }finally{await browser?.close();server.closeAllConnections();await new Promise(r=>server.close(r));fs.rmSync(dir,{recursive:true,force:true});}

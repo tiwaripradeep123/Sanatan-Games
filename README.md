@@ -202,3 +202,7 @@ One phone, several players. A signed-in adult adds up to six children on `/famil
 
 - To add a shloka, publish it in the Content Manager and add an entry with the same id to `SHLOKAS`. Pictures are `public/faces/word-*.svg`. Ask a knowledgeable person to check the words and meanings.
 - Words are read aloud by the phone's own Hindi voice. It is not a trained Sanskrit voice; a phone without one shows "Say it out loud together". Recorded chanting would be better.
+
+### A second grown-up
+
+On `/family` a grown-up can send one invite at a time. The link is `/family#invite=<code>`: the code sits after the `#`, so it never reaches server logs, only its fingerprint is stored, and it works once within 48 hours. Before accepting, the other person sees only who sent it. They sign in with their own Google account, tick a box and choose their own PIN. Both then see the same children, including ones added later, and never each other's own progress. The adult who added a child (`child.adults[0]`) is the only one who can delete that child or invite others; either adult can stop sharing. If that adult deletes their account, the other keeps the child. In `owner` mode the person the owner invites can use child profiles too.

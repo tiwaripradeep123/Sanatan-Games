@@ -221,13 +221,16 @@ function createApp(env=process.env){
  }
  if(pathname==='/api/family'&&method==='GET'){let p=null;try{p=user(req,res);}catch{}return json(res,200,p?family.view(p.sessionKey,p.tz,earned):{enabled:family.mode==='on',ready:false});}
  if(pathname==='/api/family'&&method==='POST'){
-  const p=user(req,res),b=await body(req),key=p.sessionKey;if(state.tokens[key]!==p.id)throw fail(401,'Session changed.');limit('family:'+key,60);
-  const adult=family.adultOf(key);if(!adult||!family.allowed(adult))throw fail(403,'Sign in with Google to use child profiles.');
+  const p=user(req,res,true),b=await body(req),key=p.sessionKey;if(state.tokens[key]!==p.id)throw fail(401,'Session changed.');limit('family:'+key,60);
+  const adult=family.adultOf(key);
+  if(b.action==='look')return json(res,200,family.look(b.code));
+  if(b.action==='accept'){if(p.child)throw fail(403,'Ask a grown-up to switch to their own face first.');family.accept(p.id,b);return json(res,200,family.view(key,p.tz,earned));}
+  if(!adult||!family.allowed(adult))throw fail(403,'Sign in with Google to use child profiles.');
   if(b.action==='play'){if(family.play(key,adult,b.player,b.pin)){delete oauthFlows[key];closeStreams(key);store.save();}playerCookie(res,key);}
   else if(b.action==='move')family.move(key,adult,b.to,p.tz);
   else{
    if(p.child)throw fail(403,'Ask a grown-up to switch to their own face first.');
-   if(b.action==='add')family.add(adult,b);else if(b.action==='edit')family.edit(adult,b);else if(b.action==='remove')family.remove(adult,b.id);else if(b.action==='pin'){family.setPin(adult,b.pin);store.save();}else throw fail(400,'Unknown family action.');
+   if(b.action==='add')family.add(adult,b);else if(b.action==='edit')family.edit(adult,b);else if(b.action==='remove')family.remove(adult,b.id);else if(b.action==='invite')return json(res,200,{code:family.invite(adult)});else if(b.action==='cancelInvite')family.cancelInvite(adult);else if(b.action==='unshare')family.unshare(adult,b.id);else if(b.action==='pin'){family.setPin(adult,b.pin);store.save();}else throw fail(400,'Unknown family action.');
   }
   return json(res,200,family.view(key,p.tz,earned));
  }

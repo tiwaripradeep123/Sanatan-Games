@@ -8,7 +8,7 @@
 .path-steps{list-style:none;margin:0;padding:20px 20px 0;display:flex;flex-direction:column-reverse;background:url(/faces/waves.svg) 0 0/90px 44px}
 .path-steps li{width:50%;margin-bottom:-30px}.path-steps li:nth-child(even){margin-left:auto}
 .path-steps button{position:relative;width:100%;min-height:100px;padding:0;border:0;background:none;color:#fff;font:inherit;font-weight:700;display:flex;flex-direction:column;align-items:center;justify-content:flex-end}
-.path-steps .pad{width:104px;height:auto}.path-steps .who-here{width:64px;height:64px;margin-bottom:-18px;position:relative;border:3px solid var(--c-cream)}.path-steps button span{font-size:1.35rem;line-height:1.4}.path-steps button:disabled{opacity:1;cursor:default}
+.path-steps .pad{width:104px;height:auto}.path-steps .face{width:64px;height:64px;margin-bottom:-18px;position:relative;border:3px solid var(--c-cream)}.path-steps button span{font-size:1.35rem;line-height:1.4}.path-steps button:disabled{opacity:1;cursor:default}
 .path-steps button:focus-visible{outline:3px solid #fff;border-radius:20px}
 .path-go{padding:36px 18px 18px}
 .step{background:var(--c-orange);text-align:center}.step-top{padding:12px 16px 20px;background:url(/faces/garland.svg) center 66px/390px 60px repeat-x,repeating-conic-gradient(from 0deg at 50% 62%,var(--c-orange-light) 0 9deg,var(--c-orange) 9deg 18deg)}
