@@ -43,7 +43,7 @@ test('existing accounts must confirm once before hosting; a minor is signed out'
 });
 test('only signed-in adults host, one game at a time across all games; guests join by code',async t=>{
  const {adult,person,get,post}=await setup(t),host=adult(),guest=person();
- const games={tambola:['/api/rooms',{title:'Family night'}],bhagwan:['/api/bhagwan',{action:'create',total:5,seconds:20}],moksha:['/api/moksha',{action:'create',mode:'online',capacity:4,size:36}]};
+ const games={tambola:['/api/rooms',{title:'Family night'}],bhagwan:['/api/bhagwan',{action:'create',total:5,seconds:20}],moksha:['/api/moksha',{action:'create',mode:'online',capacity:4,size:28}]};
  for(const [p,b] of Object.values(games))assert.ok([401,403].includes((await post(p,guest,b)).status),p+' refuses guests');
  for(const [name,[p,b]] of Object.entries(games)){
   const r=await post(p,host,b);assert.equal(r.status,201,name+': '+await r.clone().text());
@@ -52,7 +52,7 @@ test('only signed-in adults host, one game at a time across all games; guests jo
   const found=await post('/api/find-room',guest,{code:hosting.code.slice(0,3)+' '+hosting.code.slice(3)});assert.equal(found.status,200);assert.ok((await found.json()).url.includes('join='+hosting.code));
   assert.equal((await (await post('/api/hosting/end',host)).json()).hosting,null,name+' ends');
  }
- assert.equal((await post('/api/moksha',guest,{action:'create',mode:'solo',size:36})).status,201,'solo play stays open to guests');
+ assert.equal((await post('/api/moksha',guest,{action:'create',mode:'solo',size:28})).status,201,'solo play stays open to guests');
  assert.equal((await post('/api/find-room',guest,{code:'000000'})).status,404);
 });
 test('the person who opened a Tambola room runs it; other signed-in people do not',async t=>{

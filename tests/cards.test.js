@@ -37,7 +37,7 @@ test('Guess the Bhagwan results outlive the room, and only count people who answ
 });
 test('finishing Moksha Patam offers the virtues on that board',()=>{
  const store=fake('a');let t=T0;const cards=createCards(store,{now:()=>t}),m=createMoksha(store,{now:()=>t,rng:(a,b)=>b-1,onFinish:cards.offer}),p={id:'a'};
- let r=m.create(p,{mode:'solo',size:36,capacity:2});for(let i=0;i<200&&!r.players[0].rank;i++){t+=5000;r=m.action(p,r.code,{action:'roll',revision:r.revision});}
+ let r=m.create(p,{mode:'solo',size:54,capacity:2});for(let i=0;i<200&&!r.players[0].rank;i++){t+=5000;r=m.action(p,r.code,{action:'roll',revision:r.revision});}
  assert.ok(r.players[0].rank);assert.deepEqual(cards.view('a').offer.map(c=>c.id),['seva','satya','daya','dhairya']);
 });
 test('guest stories and scores join an account once, and go when it is deleted',()=>{
