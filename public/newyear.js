@@ -16,13 +16,19 @@
  const petals=(n,from,step,len,wide,fill)=>Array.from({length:n},(_,i)=>'<path transform="rotate('+(from+i*step)+')" d="M0 0C'+wide+' '+-len*.35+' '+wide*.8+' '+-len*.75+' 0 '+-len+'C'+-wide*.8+' '+-len*.75+' '+-wide+' '+-len*.35+' 0 0z" fill="'+fill+'"/>').join('');
  const lotus='<ellipse cy="60" rx="330" ry="46" fill="#2f9277"/><g transform="translate(0 50)">'+petals(6,-75,30,300,96,'#f28fb0')+petals(5,-52,26,270,92,'#ffb3c9')+petals(1,0,0,250,150,'#ffd3e0')+'</g>'+face(0,-62,1.1);
  const CARDS=[
+  // Painted cards: words go in the blank box at [top, height, width]. The pictures live in public/cards.
+  {id:'jewel',name:'Diamond 2027',picture:true,box:[1085,250,800],ink:'#ffffff',soft:'#ffd27a',foot:'#ffffff'},
+  {id:'diyas',name:'Happy diyas',picture:true,box:[755,250,760],ink:'#5a1a22',soft:'#a3300b',foot:'#4a1408',heart:'#c8102e'},
+  {id:'ganesh',name:'Ganesha',picture:true,box:[1530,240,760],ink:'#5a1a22',soft:'#a3300b',foot:'#ffffff'},
+  {id:'krishna',name:'Krishna',picture:true,box:[1530,240,760],ink:'#5a1a22',soft:'#a3300b',foot:'#ffffff'},
+  {id:'shiva',name:'Shiva',picture:true,box:[1530,240,760],ink:'#5a1a22',soft:'#a3300b',foot:'#1b2a5e',heart:'#c8102e'},
+  {id:'lakshmi',name:'Maa Lakshmi',picture:true,box:[1530,240,760],ink:'#5a1a22',soft:'#a3300b',foot:'#ffffff'},
+  {id:'lotus',name:'Lotus lake',picture:true,box:[1060,250,800],ink:'#ffffff',soft:'#ffd27a',foot:'#ffffff'},
+  {id:'sunrise',name:'Temple sunrise',picture:true,box:[1530,240,700],ink:'#5a1a22',soft:'#a3300b',foot:'#ffffff'},
   {id:'laddoo',name:'Laddoo party',from:'#fff1d6',to:'#ffc9a3',ink:'#5a1a22',soft:'#8a2f0c',heart:'#d3213c',art:laddoo(290,790,1.05,'#0b5d66','#8fd0b4',-10)+laddoo(800,800,1,'#5a1a22','#ffc1d3',12)+laddoo(545,700,1.2,'#e8672a','#ffd27a',0)},
-  {id:'elephant',name:'Little elephant',from:'#0b5d66',to:'#084851',ink:'#ffffff',soft:'#ffd27a',art:'<g transform="translate(500 690) scale(1.05)">'+elephant+'</g>'},
-  {id:'diya',name:'Happy diya',from:'#4a1330',to:'#1f0d2b',ink:'#ffffff',soft:'#ffd27a',art:'<g transform="translate(540 830) scale(1.05)">'+diya+'</g>'},
-  {id:'kites',name:'Kite friends',from:'#bfe7ee',to:'#fff1d6',ink:'#5a1a22',soft:'#0b5d66',heart:'#d3213c',art:'<circle cx="540" cy="960" r="150" fill="#ffd27a"/>'+kite(320,680,.95,-14,'#e8672a','#f5a623')+kite(770,660,.95,14,'#c9447a','#ffa9c4')},
-  {id:'lotus',name:'Smiling lotus',from:'#0b5d66',to:'#23806a',ink:'#ffffff',soft:'#ffd27a',art:'<g transform="translate(540 850) scale(1.15)">'+lotus+'</g>'}
+  {id:'kites',name:'Kite friends',from:'#bfe7ee',to:'#fff1d6',ink:'#5a1a22',soft:'#0b5d66',heart:'#d3213c',art:'<circle cx="540" cy="960" r="150" fill="#ffd27a"/>'+kite(320,680,.95,-14,'#e8672a','#f5a623')+kite(770,660,.95,14,'#c9447a','#ffa9c4')}
  ];
- const WISHES=[['May your year be as sweet as laddoos!'],['Wishing your family light, laughter and good health.'],['New year, new stories, same big family hug!'],['नए साल की ढेर सारी शुभकामनाएँ!','hi']];
+ const WISHES=[['May Bhagwan bless your family with joy, health and peace.'],['May your year be as sweet as laddoos!'],['Wishing your family light, laughter and good health.'],['New year, new stories, same big family hug!'],['नए साल की ढेर सारी शुभकामनाएँ!','hi']];
  const svg=(w,h,body)=>'<svg xmlns="http://www.w3.org/2000/svg" width="'+w+'" height="'+h+'" viewBox="0 0 '+w+' '+h+'">'+body+'</svg>';
  // Cards fill a phone screen like a WhatsApp Status. The words sit clear of the app's own buttons above and below.
  const TOP=270;
@@ -74,9 +80,9 @@
  const state={card:CARDS[0],wish:0,own:'',name:''},pictures=new Map();let file=null,turn=0,wait=0;
  const say=t=>{status.textContent=t;};
  const words=()=>state.wish<0?(state.own.trim()||'Happy New Year!'):WISHES[state.wish][0];
- const picture=c=>{if(!pictures.has(c.id))pictures.set(c.id,(async()=>{const i=new Image();i.src='data:image/svg+xml,'+encodeURIComponent(svg(1080,1920,scene(c)));await i.decode();return i;})());return pictures.get(c.id);};
+ const picture=c=>{if(!pictures.has(c.id))pictures.set(c.id,(async()=>{const i=new Image();i.src=c.picture?'/cards/'+c.id+'.webp':'data:image/svg+xml,'+encodeURIComponent(svg(1080,1920,scene(c)));await i.decode();return i;})());return pictures.get(c.id);};
  const canShare=(()=>{try{return Boolean(navigator.canShare?.({files:[new File(['x'],'card.png',{type:'image/png'})]}));}catch{return false;}})();
- app.innerHTML='<p class="back-link"><a href="/">← Home</a></p><h1>Make a New Year card</h1><p>Pick a card, add your name and share it. Free, with no sign-in.</p><div class="ny-maker"><canvas id="ny-card" width="1080" height="1920" role="img"></canvas><div class="ny-form"><section><h2 id="ny-cards">Pick a card</h2><div class="ny-cards" role="group" aria-labelledby="ny-cards">'+CARDS.map(c=>'<button type="button" data-card="'+c.id+'" aria-label="'+c.name+'"><img alt="" width="108" height="192" src="data:image/svg+xml,'+encodeURIComponent(svg(1080,1920,scene(c)))+'"></button>').join('')+'</div></section><section><h2 id="ny-wishes">Choose a wish</h2><div class="ny-wishes" role="group" aria-labelledby="ny-wishes">'+WISHES.map((w,i)=>'<button type="button" data-wish-line="'+i+'"'+(w[1]?' lang="'+w[1]+'"':'')+'>'+w[0]+'</button>').join('')+'<button type="button" data-wish-line="-1">Write my own</button></div><div id="ny-own" hidden><label class="label" for="ny-text">Your wish</label><input id="ny-text" maxlength="90" autocomplete="off"></div></section><section><label class="label" for="ny-name">From (optional)</label><input id="ny-name" maxlength="30" autocomplete="off" placeholder="The Sharma family"></section><div class="stack">'+(canShare?'<button type="button" class="whatsapp wide-action" id="ny-share">Share my card on WhatsApp or anywhere</button>':'')+'<button type="button" class="'+(canShare?'secondary':'primary')+' wide-action" id="ny-save">Save the picture</button>'+(canShare?'':'<button type="button" class="whatsapp wide-action" id="ny-wa">Send the wish as a WhatsApp message</button>')+'</div><p class="small muted">'+(canShare?'Tap share, choose WhatsApp, then My status or a family chat. Your card is posted as a full picture.':'Save the picture to post it on WhatsApp Status, Instagram or Facebook.')+' Your name and wish stay on this device until you share them.</p></div></div>';
+ app.innerHTML='<p class="back-link"><a href="/">← Home</a></p><h1>Make a New Year card</h1><p>Pick a card, add your name and share it. Free, with no sign-in.</p><div class="ny-maker"><canvas id="ny-card" width="1080" height="1920" role="img"></canvas><div class="ny-form"><section><h2 id="ny-cards">Pick a card</h2><div class="ny-cards" role="group" aria-labelledby="ny-cards">'+CARDS.map(c=>'<button type="button" data-card="'+c.id+'" aria-label="'+c.name+'"><img alt="" width="108" height="192" src="'+(c.picture?'/cards/'+c.id+'-small.webp':'data:image/svg+xml,'+encodeURIComponent(svg(1080,1920,scene(c))))+'"></button>').join('')+'</div></section><section><h2 id="ny-wishes">Choose a wish</h2><div class="ny-wishes" role="group" aria-labelledby="ny-wishes">'+WISHES.map((w,i)=>'<button type="button" data-wish-line="'+i+'"'+(w[1]?' lang="'+w[1]+'"':'')+'>'+w[0]+'</button>').join('')+'<button type="button" data-wish-line="-1">Write my own</button></div><div id="ny-own" hidden><label class="label" for="ny-text">Your wish</label><input id="ny-text" maxlength="90" autocomplete="off"></div></section><section><label class="label" for="ny-name">From (optional)</label><input id="ny-name" maxlength="30" autocomplete="off" placeholder="The Sharma family"></section><div class="stack">'+(canShare?'<button type="button" class="whatsapp wide-action" id="ny-share">Share my card on WhatsApp or anywhere</button>':'')+'<button type="button" class="'+(canShare?'secondary':'primary')+' wide-action" id="ny-save">Save the picture</button>'+(canShare?'':'<button type="button" class="whatsapp wide-action" id="ny-wa">Send the wish as a WhatsApp message</button>')+'</div><p class="small muted">'+(canShare?'Tap share, choose WhatsApp, then My status or a family chat. Your card is posted as a full picture.':'Save the picture to post it on WhatsApp Status, Instagram or Facebook.')+' Your name and wish stay on this device until you share them.</p></div></div>';
  app.setAttribute('aria-busy','false');
  const canvas=document.getElementById('ny-card'),c=canvas.getContext('2d');
  function fit(text,size,weight,family,width){c.font=weight+' '+size+'px '+family;while(size>28&&c.measureText(text).width>width){size-=2;c.font=weight+' '+size+'px '+family;}}
@@ -88,12 +94,14 @@
   canvas.setAttribute('aria-label',card.name+' card. Happy New Year 2027. '+text+(name?' From '+name:''));
   const head='"Baloo 2",Mukta,sans-serif',body='Mukta,"Baloo 2",sans-serif';
   const [image]=await Promise.all([picture(card),document.fonts.load('700 80px "Baloo 2"','Happy 2027'),document.fonts.load('700 50px Mukta',text+name+'a')].map(p=>p.catch(()=>null)));if(mine!==turn)return;
-  c.setTransform(1,0,0,1,0,0);c.clearRect(0,0,1080,1920);if(image)c.drawImage(image,0,0,1080,1920);c.setTransform(1,0,0,1,0,TOP);c.textAlign='center';c.textBaseline='alphabetic';
-  c.fillStyle=card.ink;fit('Happy New Year',132,700,head,960);c.fillText('Happy New Year',540,180);c.fillStyle=card.soft;c.font='700 190px '+head;c.fillText('2027',540,360);
-  c.fillStyle=card.ink;let size=58,rows;do{c.font='700 '+size+'px '+body;rows=lines(text,900);size-=4;}while(rows.length>2&&size>38);
-  const step=size+18;let y=1120-(rows.length-2)*step/2;if(rows.length>2)y=1095;for(const row of rows.slice(0,3)){c.fillText(row,540,y);y+=step;}
-  if(name){c.fillStyle=card.soft;fit('From '+name,48,700,body,900);c.fillText('From '+name,540,1255);}
-  c.fillStyle=card.ink;c.font='700 36px '+body;c.fillText('https://sanatan.games',514,1334);heart(514+c.measureText('https://sanatan.games').width/2+34,1322,card.heart||'#ff5d73');
+  c.setTransform(1,0,0,1,0,0);c.clearRect(0,0,1080,1920);if(image)c.drawImage(image,0,0,1080,1920);c.textAlign='center';c.textBaseline='alphabetic';
+  const [top,height,width]=card.box||[TOP+1120,230,1000],room=width-100,most=name?2:3;let size=card.box?50:58,rows;
+  if(!card.picture){c.fillStyle=card.ink;fit('Happy New Year',132,700,head,960);c.fillText('Happy New Year',540,TOP+180);c.fillStyle=card.soft;c.font='700 190px '+head;c.fillText('2027',540,TOP+360);}
+  while(true){c.font='700 '+size+'px '+body;rows=lines(text,room);if(rows.length<=Math.min(2,most)||size<=34)break;size-=2;}
+  rows=rows.slice(0,3);const step=size*1.22,tall=rows.length*step+(name?58:0);let y=top+(height-tall)/2+size*.92;
+  c.fillStyle=card.ink;for(const row of rows){c.fillText(row,540,y);y+=step;}
+  if(name){c.fillStyle=card.soft;fit('From '+name,44,700,body,room);c.fillText('From '+name,540,y+6);}
+  c.fillStyle=card.foot||card.ink;c.font='700 38px '+body;c.fillText('https://sanatan.games',514,1868);heart(514+c.measureText('https://sanatan.games').width/2+34,1856,card.heart||'#ff5d73');
   // The picture is ready before the tap, because phones only open the share sheet straight from a tap.
   canvas.toBlob(blob=>{if(mine!==turn||!blob)return;file=new File([blob],'happy-new-year-2027.png',{type:'image/png'});},'image/png');
  }
