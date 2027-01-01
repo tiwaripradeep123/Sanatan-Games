@@ -26,7 +26,7 @@ test('Guess the Bhagwan: chants cannot hint at the answer to someone still guess
  g.action(host,code,{action:'end',round:1});assert.throws(()=>g.react(a,code,'🙏'),{status:409});
 });
 test('Moksha Patam accepts chants too',()=>{
- const g=createMoksha(memory()),code=g.create({id:'h',signedIn:true},{mode:'online',size:36,capacity:2}).code;
+ const g=createMoksha(memory()),code=g.create({id:'h',signedIn:true},{mode:'online',size:28,capacity:2}).code;
  assert.equal(g.react({id:'h'},code,'Jai Jagannath').reactions[0].emoji,'Jai Jagannath');
 });
 test('Tambola: reactions reach everyone as one small message and chants wait for the reveal',async()=>{

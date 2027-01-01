@@ -206,3 +206,7 @@ One phone, several players. A signed-in adult adds up to six children on `/famil
 ### A second grown-up
 
 On `/family` a grown-up can send one invite at a time. The link is `/family#invite=<code>`: the code sits after the `#`, so it never reaches server logs, only its fingerprint is stored, and it works once within 48 hours. Before accepting, the other person sees only who sent it. They sign in with their own Google account, tick a box and choose their own PIN. Both then see the same children, including ones added later, and never each other's own progress. The adult who added a child (`child.adults[0]`) is the only one who can delete that child or invite others; either adult can stop sharing. If that adult deletes their account, the other keeps the child. In `owner` mode the person the owner invites can use child profiles too.
+
+## Moksha Patam boards
+
+There are two boards: Moksha Patam (54 squares) and Lotus Pond (28 pads, for kids). `lib/moksha.js` holds the links and rules; `public/moksha-boards.js` holds the drawing, with a searched path for every snake and ladder so that none crosses a number, a name or another path. Change both together: `tests/moksha.test.js` checks that they agree and measures the gaps. The 36, 64 and 100 square boards are retired. A room that began on one keeps its links and can be finished, and its rematch uses the 54-square board.
