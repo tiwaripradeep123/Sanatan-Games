@@ -16,17 +16,17 @@
  const petals=(n,from,step,len,wide,fill)=>Array.from({length:n},(_,i)=>'<path transform="rotate('+(from+i*step)+')" d="M0 0C'+wide+' '+-len*.35+' '+wide*.8+' '+-len*.75+' 0 '+-len+'C'+-wide*.8+' '+-len*.75+' '+-wide+' '+-len*.35+' 0 0z" fill="'+fill+'"/>').join('');
  const lotus='<ellipse cy="60" rx="330" ry="46" fill="#2f9277"/><g transform="translate(0 50)">'+petals(6,-75,30,300,96,'#f28fb0')+petals(5,-52,26,270,92,'#ffb3c9')+petals(1,0,0,250,150,'#ffd3e0')+'</g>'+face(0,-62,1.1);
  const CARDS=[
-  // Painted cards: words go in the blank box at [top, height, width]. The pictures live in public/cards.
-  {id:'jewel',name:'Diamond 2027',picture:true,box:[1085,250,800],ink:'#ffffff',soft:'#ffd27a',foot:'#ffffff'},
-  {id:'diyas',name:'Happy diyas',picture:true,box:[755,250,760],ink:'#5a1a22',soft:'#a3300b',foot:'#4a1408',heart:'#c8102e'},
-  {id:'ganesh',name:'Ganesha',picture:true,box:[1530,240,760],ink:'#5a1a22',soft:'#a3300b',foot:'#ffffff'},
-  {id:'krishna',name:'Krishna',picture:true,box:[1530,240,760],ink:'#5a1a22',soft:'#a3300b',foot:'#ffffff'},
-  {id:'shiva',name:'Shiva',picture:true,box:[1530,240,760],ink:'#5a1a22',soft:'#a3300b',foot:'#1b2a5e',heart:'#c8102e'},
-  {id:'lakshmi',name:'Maa Lakshmi',picture:true,box:[1530,240,760],ink:'#5a1a22',soft:'#a3300b',foot:'#ffffff'},
-  {id:'lotus',name:'Lotus lake',picture:true,box:[1060,250,800],ink:'#ffffff',soft:'#ffd27a',foot:'#ffffff'},
-  {id:'sunrise',name:'Temple sunrise',picture:true,box:[1530,240,700],ink:'#5a1a22',soft:'#a3300b',foot:'#ffffff'},
-  {id:'laddoo',name:'Laddoo party',from:'#fff1d6',to:'#ffc9a3',ink:'#5a1a22',soft:'#8a2f0c',heart:'#d3213c',art:laddoo(290,790,1.05,'#0b5d66','#8fd0b4',-10)+laddoo(800,800,1,'#5a1a22','#ffc1d3',12)+laddoo(545,700,1.2,'#e8672a','#ffd27a',0)},
-  {id:'kites',name:'Kite friends',from:'#bfe7ee',to:'#fff1d6',ink:'#5a1a22',soft:'#0b5d66',heart:'#d3213c',art:'<circle cx="540" cy="960" r="150" fill="#ffd27a"/>'+kite(320,680,.95,-14,'#e8672a','#f5a623')+kite(770,660,.95,14,'#c9447a','#ffa9c4')}
+  // Painted cards: words go in the clear area at [top, height, width], with an `edge` and `glow` border. The pictures live in public/cards.
+  {id:'jewel',edge:'#2a0a52',glow:'#ff6ab0',name:'Diamond 2027',picture:true,box:[1085,250,800],foot:'#ffffff'},
+  {id:'diyas',edge:'#5a0f1c',glow:'#ffb03a',name:'Happy diyas',picture:true,box:[755,250,760],foot:'#4a1408',heart:'#c8102e'},
+  {id:'ganesh',edge:'#5a0a14',glow:'#ffae3a',name:'Ganesha',picture:true,box:[1530,240,760],foot:'#ffffff'},
+  {id:'krishna',edge:'#06263c',glow:'#3fc4ff',name:'Krishna',picture:true,box:[1530,240,760],foot:'#ffffff'},
+  {id:'shiva',edge:'#16235e',glow:'#ffffff',name:'Shiva',picture:true,box:[1530,240,760],foot:'#1b2a5e',heart:'#c8102e'},
+  {id:'lakshmi',edge:'#5a0a46',glow:'#ffc0dc',name:'Maa Lakshmi',picture:true,box:[1530,240,760],foot:'#ffffff'},
+  {id:'lotus',edge:'#04302e',glow:'#4fe0b0',name:'Lotus lake',picture:true,box:[1060,250,800],foot:'#ffffff'},
+  {id:'sunrise',edge:'#5a1230',glow:'#ffb060',name:'Temple sunrise',picture:true,box:[1530,240,700],foot:'#ffffff'},
+  {id:'laddoo',edge:'#6a1c14',glow:'#ffffff',name:'Laddoo party',from:'#fff1d6',to:'#ffc9a3',ink:'#5a1a22',soft:'#8a2f0c',heart:'#d3213c',art:laddoo(290,790,1.05,'#0b5d66','#8fd0b4',-10)+laddoo(800,800,1,'#5a1a22','#ffc1d3',12)+laddoo(545,700,1.2,'#e8672a','#ffd27a',0)},
+  {id:'kites',edge:'#0a3f56',glow:'#ffffff',name:'Kite friends',from:'#bfe7ee',to:'#fff1d6',ink:'#5a1a22',soft:'#0b5d66',heart:'#d3213c',art:'<circle cx="540" cy="960" r="150" fill="#ffd27a"/>'+kite(320,680,.95,-14,'#e8672a','#f5a623')+kite(770,660,.95,14,'#c9447a','#ffa9c4')}
  ];
  const WISHES=[['May Bhagwan bless your family with joy, health and peace.'],['May your year be as sweet as laddoos!'],['Wishing your family light, laughter and good health.'],['New year, new stories, same big family hug!'],['नए साल की ढेर सारी शुभकामनाएँ!','hi']];
  const svg=(w,h,body)=>'<svg xmlns="http://www.w3.org/2000/svg" width="'+w+'" height="'+h+'" viewBox="0 0 '+w+' '+h+'">'+body+'</svg>';
@@ -88,6 +88,11 @@
  function fit(text,size,weight,family,width){c.font=weight+' '+size+'px '+family;while(size>28&&c.measureText(text).width>width){size-=2;c.font=weight+' '+size+'px '+family;}}
  function lines(text,width){const out=[];let row='';for(const word of text.split(/\s+/)){let rest=word;if(row&&c.measureText(row+' '+rest).width<=width){row+=' '+rest;continue;}if(row)out.push(row);while(c.measureText(rest).width>width){let n=rest.length;while(n>1&&c.measureText(rest.slice(0,n)).width>width)n--;out.push(rest.slice(0,n));rest=rest.slice(n);}row=rest;}if(row)out.push(row);return out;}
  function heart(x,y,color){c.save();c.translate(x,y);c.fillStyle=color;c.beginPath();c.moveTo(0,16);c.bezierCurveTo(-34,-6,-18,-28,0,-12);c.bezierCurveTo(18,-28,34,-6,0,16);c.fill();c.restore();}
+ // Letters with a border and no panel behind: a soft glow, a dark edge, a thin gold line, then the fill.
+ function lettering(text,x,y,size,card,fill){
+  c.save();c.lineJoin='round';c.strokeStyle=card.edge;c.lineWidth=size*.34;c.shadowColor=card.glow;c.shadowBlur=size*.6;c.strokeText(text,x,y);
+  c.shadowColor='transparent';c.strokeStyle='#ffc34d';c.lineWidth=size*.15;c.strokeText(text,x,y);c.strokeStyle=card.edge;c.lineWidth=size*.07;c.strokeText(text,x,y);c.fillStyle=fill;c.fillText(text,x,y);c.restore();
+ }
  async function paint(){
   const mine=++turn,card=state.card,text=words(),name=state.name.trim();file=null;
   app.querySelectorAll('[data-card]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.card===card.id)));app.querySelectorAll('[data-wish-line]').forEach(b=>b.setAttribute('aria-pressed',String(Number(b.dataset.wishLine)===state.wish)));document.getElementById('ny-own').hidden=state.wish>=0;
@@ -95,12 +100,12 @@
   const head='"Baloo 2",Mukta,sans-serif',body='Mukta,"Baloo 2",sans-serif';
   const [image]=await Promise.all([picture(card),document.fonts.load('700 80px "Baloo 2"','Happy 2027'),document.fonts.load('700 50px Mukta',text+name+'a')].map(p=>p.catch(()=>null)));if(mine!==turn)return;
   c.setTransform(1,0,0,1,0,0);c.clearRect(0,0,1080,1920);if(image)c.drawImage(image,0,0,1080,1920);c.textAlign='center';c.textBaseline='alphabetic';
-  const [top,height,width]=card.box||[TOP+1120,230,1000],room=width-100,most=name?2:3;let size=card.box?50:58,rows;
+  const [top,height,width]=card.box||[TOP+1120,230,1000],room=Math.max(width-20,card.id==='sunrise'?700:780);let size,rows;
   if(!card.picture){c.fillStyle=card.ink;fit('Happy New Year',132,700,head,960);c.fillText('Happy New Year',540,TOP+180);c.fillStyle=card.soft;c.font='700 190px '+head;c.fillText('2027',540,TOP+360);}
-  while(true){c.font='700 '+size+'px '+body;rows=lines(text,room);if(rows.length<=Math.min(2,most)||size<=34)break;size-=2;}
-  rows=rows.slice(0,3);const step=size*1.22,tall=rows.length*step+(name?58:0);let y=top+(height-tall)/2+size*.92;
-  c.fillStyle=card.ink;for(const row of rows){c.fillText(row,540,y);y+=step;}
-  if(name){c.fillStyle=card.soft;fit('From '+name,44,700,body,room);c.fillText('From '+name,540,y+6);}
+  size=card.box?60:62;while(true){c.font='700 '+size+'px '+head;rows=lines(text,room);if(rows.length<=2||size<=42)break;size-=2;}
+  rows=rows.slice(0,3);const step=size*1.24,tall=rows.length*step+(name?62:0);let y=top+(height-tall)/2+size*.9;
+  for(const row of rows){lettering(row,540,y,size,card,'#fffaf0');y+=step;}
+  if(name){fit('From '+name,48,700,head,room);lettering('From '+name,540,y+8,48,card,'#ffe08a');}
   c.fillStyle=card.foot||card.ink;c.font='700 38px '+body;c.fillText('https://sanatan.games',514,1868);heart(514+c.measureText('https://sanatan.games').width/2+34,1856,card.heart||'#ff5d73');
   // The picture is ready before the tap, because phones only open the share sheet straight from a tap.
   canvas.toBlob(blob=>{if(mine!==turn||!blob)return;file=new File([blob],'happy-new-year-2027.png',{type:'image/png'});},'image/png');
