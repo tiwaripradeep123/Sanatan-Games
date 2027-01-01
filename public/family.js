@@ -9,7 +9,9 @@
  const back=()=>{const to=query.get('return')||'/';return /^\/(?!\/)[a-z0-9/-]*$/.test(to)&&!['/players','/signin'].includes(to)?to:'/';};
 
  /* Every page: nav.js passes on what the server said about this family. */
+ let here=null;
  function header(family){
+  here=family;void home();
   document.body.classList.toggle('child-playing',Boolean(family?.active));
   const link=document.getElementById('header-face');if(!link||!family)return;
   document.getElementById('profile-family').hidden=Boolean(family.active);
@@ -19,6 +21,17 @@
   // After a break somebody else may have picked up the phone, so ask once.
   if(t-seen>BREAK&&!inGame&&!['/players','/family','/signin','/privacy'].includes(route)&&!route.startsWith('/admin'))location.replace('/players?'+new URLSearchParams({return:route}));
   else if(route!=='/players')link.href='/players?'+new URLSearchParams({return:route});
+ }
+ /* A row of faces under the greeting on Home. One tap changes the player. */
+ async function home(row=document.getElementById('home-who')){
+  if(!row||!here?.count||row.childElementCount)return;
+  try{const d=await api();if(!d.ready||!d.children.length||row.childElementCount)return;
+   const all=[...d.children,d.me];row.setAttribute('role','group');row.setAttribute('aria-label','Who is playing?');
+   row.innerHTML=all.map(p=>'<button type="button" data-face="'+esc(p.id)+'" aria-pressed="'+(p.id===d.active)+'" aria-label="'+esc(p.name)+'">'+face(p,48)+'</button>').join('');
+   row.addEventListener('click',async e=>{const b=e.target.closest('[data-face]');if(!b)return;const id=b.dataset.face,child=d.active!=='me';
+    if(id==='me'){location.assign(child?'/players':'/family');return;}
+    try{if(id!==d.active)await api({action:'play',player:id});location.assign('/learn/path');}catch{location.assign('/players');}});
+  }catch{/* The header face still works. */}
  }
  addEventListener('pagehide',()=>{try{if(localStorage.getItem(SEEN))localStorage.setItem(SEEN,String(Date.now()));}catch{}});
 
@@ -37,7 +50,7 @@
    anchor.insertAdjacentElement('afterbegin',box);
   }catch{/* The result is saved either way. */}
  }
- window.SanatanFamily={header,saved,face};
+ window.SanatanFamily={header,saved,face,home};
 
  const app=document.getElementById('family-app');if(!app)return;
  let data=null;

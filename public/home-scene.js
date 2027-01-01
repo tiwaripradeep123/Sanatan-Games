@@ -96,7 +96,7 @@ morning:{clay:'#ad432a',clayD:'#802b1d',sky:['#e8a9b1','#edbeab','#efd7ac'],hill
   // The faces in #home-who belong to the family profiles. Keep them when the sky changes.
   const people=host.querySelector('#home-who')||Object.assign(document.createElement('div'),{id:'home-who'});
   host.innerHTML='<div class="hs-stage">'+draw(name,lit)+'<nav aria-label="Places">'+PLACES.map(([id,url,label])=>'<a class="hs-pin hs-'+id+'" href="'+url+'">'+label+'</a>').join('')+'</nav></div><div class="hs-words"><h1 lang="hi">'+big+'</h1><p><strong>'+esc(hello+firstName(profile))+'.</strong> <span id="hs-line" role="status">'+esc(line)+'</span></p></div>'+button;
-  host.querySelector('.hs-words').append(people);
+  host.querySelector('.hs-words').append(people);void window.SanatanFamily?.home(people);
  }
  function light(){try{localStorage.setItem(DIYA,window.SanatanDay.today());}catch{}window.SanatanSound?.play('correct');paint();host.querySelector('.hs-cta')?.focus({preventScroll:true});}
  const fresh=()=>{if(host?.isConnected&&current!==sky()+litToday()+window.SanatanDay.today())paint();};
