@@ -167,6 +167,10 @@ Every shloka is one lesson with the same layout: a script choice, the shloka sho
 
 `public/newyear.js` swaps the main Home tile on the visitor's own December 31 (countdown) and January 1 (greeting and party popper), and runs the card maker at `/new-year`. The date comes from `SanatanDay.today()`. Cards are drawn in the browser; names and wishes are never sent to the server. The tile turns itself off on January 2 and the Home link to the cards after January 7. There is no stored data, so reverting the commit removes everything.
 
+### New Year Sankalp
+
+`/sankalp` (`public/sankalp.js`) lets anyone pick a small promise, pour water on a plant and send a wish card. The promise, name and flower count live only in `localStorage` (`sg-sankalp`) and are never sent to the server. One flower can open per local day, flowers are never taken away, and missed days are not shown. The Home tile shows from January 1 to 14, 2027, on the visitor's own date; the Practice page links to it all year. Clearing browser data removes the plant.
+
 ### Reactions while waiting
 
 Players waiting in Moksha Patam, Guess the Bhagwan and Bhakti Tambola can tap emojis or chants (Jai Shri Ram, Radha Radha, Jai Jagannath, Har Har Mahadev, Jai Mata Di). The list is fixed in `lib/reactions.js` and there is no free text. Each person can send one every 1.8 seconds. Reactions are kept in memory for a few seconds and never saved. In Guess the Bhagwan they are hidden from anyone still choosing an answer, and in Tambola chants wait until the reveal, because a chant can give the answer away.
