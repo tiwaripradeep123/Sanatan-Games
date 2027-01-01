@@ -1,9 +1,17 @@
 'use strict';
 // New Year Sankalp at /sankalp, and its tile on Home. The promise, name and flowers stay in this browser: nothing is sent to the server.
 (()=>{
- const KEY='sg-sankalp',FROM='2027-01-01',UNTIL='2027-01-14',MOST=108;
+ const KEY='sg-sankalp',FROM='2026-12-31',START='2027-01-01',UNTIL='2027-01-14',MOST=108;
  // [button, words for one person, words for a family, icon, link shown under the plant]
  const PROMISES={
+  move:['Exercise every day','exercise every day','exercise together every day','<path d="M6 7v10M18 7v10M3 10v4M21 10v4M6 12h12"/>'],
+  food:['Eat healthy food','eat healthy food','eat healthy food together','<path d="M12 8c-3-2.500-8-1-8 5 0 4 3 8 5.500 8 1 0 1.500-.5 2.500-.5s1.500.5 2.500.5C17 21 20 17 20 13c0-6-5-7.500-8-5z"/><path d="M12 8c0-3 1-5 3-6"/>'],
+  water:['Drink more water','drink more water every day','drink more water every day','<path d="M12 3c4 5 6 8 6 11a6 6 0 0 1-12 0c0-3 2-6 6-11z"/>'],
+  sleep:['Sleep on time','go to bed on time','go to bed on time','<path d="M3 6v13M3 16h18v3M21 16v-2a4 4 0 0 0-4-4h-6v6"/><circle cx="7" cy="12" r="2"/>'],
+  read:['Read more books','read more books','read more books together','<path d="M5 4h4v16H5zM9 4h4v16H9zM14 5l4-1 3 15-4 1z"/>'],
+  screen:['Less screen time','spend less time on screens','spend less time on screens','<rect x="7" y="3" width="10" height="18" rx="2"/><path d="M3 3l18 18"/>'],
+  money:['Save some money','save a little money every month','save a little money every month','<circle cx="12" cy="12" r="9"/><path d="M8.500 7.500h7M8.500 10.500h7M9 7.500c6 0 6 6 0 6l5 4"/>'],
+  learn:['Learn something new','learn something new every week','learn something new together every week','<path d="M9 18h6M10 21h4M8 15a7 7 0 1 1 8 0z"/>'],
   shloka:['A new shloka each month','learn a new shloka each month','learn a new shloka each month','<path d="M12 6c-2-2-5-2-8-2v14c3 0 6 0 8 2 2-2 5-2 8-2V4c-3 0-6 0-8 2z"/><path d="M12 6v14"/>',['/learn/shlokas','Open shloka lessons']],
   quiet:['One quiet minute a day','sit for one quiet minute a day','sit together for one quiet minute a day','<path d="M12 4c4 5 4 10 0 15-4-5-4-10 0-15z"/><path d="M4 9c5 0 8 4 8 10-6 0-9-4-8-10zM20 9c-5 0-8 4-8 10 6 0 9-4 8-10z"/>',['/practice/box-breathing','Open Box Breathing']],
   diya:['The evening diya','light the evening diya with my family','light the evening diya together','<path d="M12 3c3 3.5 3 6.5 0 8.5-3-2-3-5 0-8.5z"/><path d="M3 14c6 2 12 2 18 0-.8 4.500-4.500 6.500-9 6.500S3.800 18.500 3 14z"/>'],
@@ -13,6 +21,8 @@
   birds:['Breakfast for the birds','feed the birds every morning','feed the birds every morning','<path d="M4 13c0 4 3 6 7 6 5 0 7-4 7-8l3-2-3-1a4 4 0 0 0-7 2c-3 1-5 0-7-2z"/><path d="M10 19v2M13 19v2M15 8h.01"/>'],
   own:['My own words','','','<path d="M4 20l1-5L16 4l4 4L9 19z"/><path d="M14 6l4 4"/>']
  };
+ // The few shown on Home: everyday ones first, then ours.
+ const HOME=['move','food','read','screen','shloka','diya','call','own'];
  const esc=v=>String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
  const text=(v,most)=>typeof v==='string'?v.replace(/\s+/g,' ').slice(0,most):'';
  const today=()=>window.SanatanDay.today();
@@ -27,7 +37,7 @@
  }
  function write(x){memory=x;try{localStorage.setItem(KEY,JSON.stringify(x));}catch{}}
  function plantIt(choice){const old=read();const next={id:choice.id,we:choice.we,own:choice.own.trim(),name:choice.name.trim(),flowers:old?.flowers||1,last:old?.last||''};write(next);return next;}
- function didIt(){const x=read();if(!x||x.last===today())return x;x.flowers++;x.last=today();write(x);return x;}
+ function didIt(){const x=read();if(!x||today()<START||x.last===today())return x;x.flowers++;x.last=today();write(x);return x;}
  const lead=x=>'In 2027, '+(x.we?'we':'I')+' will';
  const line=x=>lead(x)+' '+(x.id==='own'?x.own.trim().replace(/[.\s]+$/,''):PROMISES[x.id][x.we?2:1])+'.';
  const count=n=>n===1?'Your first flower':n+' flowers';
@@ -51,7 +61,8 @@
  /* Home tile */
  function tile(){
   const day=today(),x=read();if(day<FROM||day>UNTIL)return '';
-  return '<a class="sk-tile" href="/sankalp">'+picture(x?.flowers||3,'sk-tile-plant')+'<span class="sk-tile-copy"><strong>'+(x?'Your sankalp is growing':'Plant one small promise for 2027')+'</strong><span>'+(x?esc(count(x.flowers)):'It grows each time you keep it.')+'</span><span class="sk-go">'+(x?'See my plant':'Take a sankalp')+'</span></span></a>';
+if(x)return '<a class="sk-tile" href="/sankalp">'+picture(x.flowers,'sk-tile-plant')+'<span class="sk-tile-copy"><strong>Your sankalp is growing</strong><span>'+count(x.flowers)+'</span><span class="sk-go">See my plant</span></span></a>';
+  return '<section class="sk-choose" aria-labelledby="sk-choose-title"><div class="sk-choose-head">'+picture(3,'sk-choose-plant')+'<div><h2 id="sk-choose-title">Pick a resolution for 2027</h2><p>Keep it, and watch it bloom.</p></div></div><div class="sk-chips">'+HOME.map(id=>'<a href="/sankalp?pick='+id+'">'+PROMISES[id][0]+'</a>').join('')+'<a class="sk-more" href="/sankalp">More ideas</a></div></section>';
  }
  window.SanatanSankalp={tile};
 
@@ -72,7 +83,7 @@
    +'<label class="sk-name">First name or family name (optional)<input id="sk-name" type="text" maxlength="30" autocomplete="off" value="'+esc(choice.name)+'"></label><p>Say it out loud, then pour the water.</p><button type="button" class="primary wide-action" data-do="pour">Pour the water</button><button type="button" class="sk-link" data-do="pick">Pick another</button>',
   bloom:()=>'<div class="sk-stage sk-bloom">'+FALL+'<h1>Your sankalp is planted!</h1>'+picture(read().flowers,'sk-plant sk-pop')+'<p class="sk-verse" lang="sa">तन्मे मनः शिवसङ्कल्पमस्तु</p><p><i lang="sa-Latn">Tan me manaḥ śiva-saṅkalpam astu</i><br>May my mind be full of good resolves.</p><p class="sk-source">Shukla Yajurveda 34</p></div><button type="button" class="primary wide-action" data-do="card">Send a wish with it</button><button type="button" class="secondary wide-action" data-do="plant">Keep it to myself</button>',
   card:()=>'<h1 class="sr-only">Your wish card</h1><canvas id="sk-card" width="1080" height="1920" role="img" aria-label="'+esc('New Year Sankalp 2027. '+line(choice)+' May your sankalp bloom too!'+(choice.name.trim()?' From '+choice.name.trim():''))+'"></canvas><div class="sk-row">'+(canShare?'<button type="button" class="primary wide-action" data-do="share">Share</button>':'')+'<button type="button" class="'+(canShare?'secondary':'primary')+' wide-action" data-do="save">Save picture</button></div><button type="button" class="sk-link" data-do="plant">See my plant</button>',
-  plant:()=>{const x=read(),done=x.last===today(),help=PROMISES[x.id][4];return '<h1>'+esc(line(x))+'</h1><div class="sk-stage sk-home">'+(fresh?FALL:'')+picture(x.flowers,'sk-plant sk-big'+(fresh?' sk-pop':''))+'<p class="sk-count">'+count(x.flowers)+'</p></div>'+(done?'<p class="sk-done">Lovely. That flower is yours to keep.</p>':'<button type="button" class="primary wide-action" data-do="did">I did it today</button>')+'<div class="sk-links">'+(help?'<a class="sk-link" href="'+help[0]+'">'+help[1]+'</a>':'')+'<button type="button" class="sk-link" data-do="pick">Change my sankalp</button></div>';}
+  plant:()=>{const x=read(),early=today()<START,done=early||x.last===today(),help=PROMISES[x.id][4];return '<h1>'+esc(line(x))+'</h1><div class="sk-stage sk-home">'+(fresh?FALL:'')+picture(x.flowers,'sk-plant sk-big'+(fresh?' sk-pop':''))+'<p class="sk-count">'+count(x.flowers)+'</p></div>'+(done?'<p class="sk-done">'+(early?'Your next flower can open on January 1.':'Lovely. That flower is yours to keep.')+'</p>':'<button type="button" class="primary wide-action" data-do="did">I did it today</button>')+'<div class="sk-links">'+(help?'<a class="sk-link" href="'+help[0]+'">'+help[1]+'</a>':'')+'<button type="button" class="sk-link" data-do="pick">Change my sankalp</button></div>';}
  };
  function show(view,move=true){
   pouring=false;say('');app.dataset.view=view;app.innerHTML='<div class="sk">'+VIEWS[view]()+'</div>';app.setAttribute('aria-busy','false');if(view==='card')void paint();
@@ -109,5 +120,7 @@
   else if(act==='share'||act==='save'){if(!file){say('Your card is almost ready. Please tap again.');return;}if(act==='save')window.SanatanShare.save(file,say);else navigator.share({files:[file]}).catch(x=>{if(x.name!=='AbortError')say('Sharing did not open. Save the picture instead.');});}
   else if(act)show(act);});
  app.addEventListener('input',e=>{if(e.target.id==='sk-own')choice.own=text(e.target.value,60);else if(e.target.id==='sk-name')choice.name=text(e.target.value,30);});
- show(saved?'plant':'pick',false);
+ // A resolution tapped on Home arrives already chosen. A plant that is growing comes first.
+ const asked=new URLSearchParams(location.search).get('pick');if(!saved&&asked&&Object.hasOwn(PROMISES,asked))choice.id=asked;
+ show(saved?'plant':choice.id?'say':'pick',false);
 })();

@@ -22,7 +22,7 @@ const {chromium}=require('playwright'),axe=require('axe-core'),{createApp}=requi
    }
   }
   // Sankalp: a guest chooses, pours and keeps the plant after a reload. Typed words stay text.
-  await page.goto(base+'/sankalp');await page.locator('[data-pick="own"]').click();await page.locator('[data-do="pour"]').click();assert.match(await page.locator('#site-status').innerText(),/Write your promise/);
+  await page.goto(base+'/sankalp?pick=read');assert.match(await page.locator('.sk h1').innerText(),/I will read more books\./);await page.locator('[data-do="pick"]').click();await page.locator('[data-pick="own"]').click();await page.locator('[data-do="pour"]').click();assert.match(await page.locator('#site-status').innerText(),/Write your promise/);
   await page.locator('#sk-own').fill('<b>sing</b> a bhajan');await page.locator('#sk-name').fill('Asha');await page.locator('[data-do="pour"]').click();await page.locator('[data-do="card"]').click();await page.locator('#sk-card').waitFor();
   await page.locator('[data-do="plant"]').click();await page.locator('[data-do="did"]').click();assert.match(await page.locator('.sk-count').innerText(),/2 flowers/);
   await page.reload();await page.locator('.sk-count').waitFor();assert.match(await page.locator('.sk h1').innerText(),/I will <b>sing<\/b> a bhajan\./);assert.equal(await page.locator('[data-do="did"]').count(),0);
