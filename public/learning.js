@@ -115,7 +115,7 @@ async function openLesson(id){if(!safeId(id))return;try{app.setAttribute('aria-b
 async function finishLesson(form){const l=active;if(!l)return;const fd=new FormData(form);const body={id:l.id,version:l.version};if(l.quiz)body.answer=Number(fd.get('answer'));else body.confirm=fd.get('confirm')==='on';const r=await api('/learning/complete',body);const node=$('lesson-result');if(!node)return;
  if(!r.correct){window.SanatanSound?.play('retry');node.textContent=r.message;node.className='learn-feedback';return;}
  if(!completed(l.id)){progress.completedIds.push(l.id);progress.count++;progress.xp+=r.earnedXp;}
- window.SanatanSound?.play('correct');node.className='learn-feedback correct';node.textContent=r.explanation+(r.earnedXp?' +'+r.earnedXp+' XP!':' Already completed; no extra XP.');
+ window.SanatanSound?.play('correct');node.className='learn-feedback correct';node.textContent=r.explanation+(r.earnedXp?' +'+r.earnedXp+' XP!':' Already completed; no extra XP.');if(r.earnedXp)window.SanatanCards?.offer(node,'afterend');
 }
 function field(label,name,value,max,placeholder=''){return '<label class="label">'+esc(label)+'<input name="'+name+'" maxlength="'+max+'" value="'+esc(value)+'" placeholder="'+esc(placeholder)+'"></label>';}
 function area(label,name,value,max,rows=4){return '<label class="label">'+esc(label)+'<textarea name="'+name+'" maxlength="'+max+'" rows="'+rows+'">'+esc(value)+'</textarea></label>';}

@@ -33,7 +33,7 @@
  function offerGuest(g){
   const main=document.querySelector('main');if(!g||!main||byId('guest-offer')||route==='/signin'||document.body.classList.contains('projector')||['room','projector'].some(k=>new URLSearchParams(location.search).has(k)))return;
   const make=(tag,props,...kids)=>{const n=Object.assign(document.createElement(tag),props);n.append(...kids);return n;},some=(n,one,many)=>n?[n+' '+(n===1?one:many)]:[];
-  const parts=[...some(g.games,'game','games'),...some(g.practices,'practice','practices'),...some(g.lessons,'lesson','lessons'),...some(g.points,'point','points')];
+  const parts=[...some(g.games,'game','games'),...some(g.practices,'practice','practices'),...some(g.lessons,'lesson','lessons'),...some(g.stories||0,'story','stories'),...some(g.points,'point','points')];
   const text=make('p',{textContent:'You played here as a guest'+(parts.length?': '+parts.join(', '):'')+'. Add this to your account?'}),status=make('p',{});status.setAttribute('role','status');
   const add=make('button',{type:'button',className:'primary',textContent:'Yes, add it'}),keep=make('button',{type:'button',className:'secondary',textContent:'No, not mine'}),row=make('div',{className:'row'},add,keep),box=make('section',{id:'guest-offer',className:'auth-notice'},text,row,status);box.setAttribute('aria-label','Guest history');
   async function answer(action){add.disabled=keep.disabled=true;status.textContent='';try{const r=await fetch('/api/guest-progress',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action})}),d=await r.json();if(!r.ok)throw Error(d.error||'That did not work. Please try again.');
