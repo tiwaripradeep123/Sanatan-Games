@@ -177,9 +177,13 @@ Players waiting in Moksha Patam, Guess the Bhagwan and Bhakti Tambola can tap em
 
 ## Story cards
 
-Finishing a game, Today's five, a lesson or a breathing practice lets a player pick one of four short stories and keep it in `/stories`. Stories from what was just played are offered first. A player can keep two a day; a pick that is not used waits, and winning makes no difference. The 24 cards, with their pictures and text, are in `lib/cards.js`. Pictures are familiar objects from `public/clues`, never deities. Have a knowledgeable person read any story before it goes live.
+Finishing a game, Today's five, a lesson or a breathing practice lets a player pick one of four short stories and keep it in `/stories`. Stories from what was just played are offered first. A player can pick two a day, and a picked story gets a star; a pick that is not used waits, and winning makes no difference.
 
-Guess the Bhagwan now saves each player's result when the game ends (25 XP for taking part, up to 35 a day), and Today's five saves the first try of each day (15 XP). Both appear in My Journey. Picks and results are kept in `state.json` (`storyCards`, `cardOffers`, `bhagwanResults`, `dailyResults`), move with a guest who signs in, and are removed when an account is deleted.
+Anyone can also read straight from the book, with no game and no daily limit. Stories open in the order of `CARDS`, skipping ones already picked, and opening one keeps it (`POST /api/cards` with `read`). `storyStars` records which stories were picked after playing.
+
+The 24 cards, with their pictures and text, are in `lib/cards.js`. Pictures are familiar objects from `public/clues`, never deities. Have a knowledgeable person read any story before it goes live.
+
+Guess the Bhagwan now saves each player's result when the game ends (25 XP for taking part, up to 35 a day), and Today's five saves the first try of each day (15 XP). Both appear in My Journey. Picks and results are kept in `state.json` (`storyCards`, `storyStars`, `cardOffers`, `bhagwanResults`, `dailyResults`), move with a guest who signs in, and are removed when an account is deleted.
 
 Makar Sankranti adds three festival cards on its own page: read the story, finish the kite quiz, and make something. They can be earned at any time and do not use up a daily pick. `EXTRA` in `lib/cards.js` holds them.
 
