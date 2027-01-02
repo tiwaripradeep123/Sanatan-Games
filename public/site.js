@@ -82,7 +82,26 @@
    }catch(x){error.textContent=x.message;b.disabled=false;}
   });
  }
- const pages={'/play/today':startQuiz,'/play/kite-quiz':startQuiz,'/festivals':calendar,'/festivals/makar-sankranti':sankranti,'/festivals/makar-sankranti/kite':kitePage,'/signin':signIn,'/stories':()=>window.SanatanCards.book(app)};
+ /* Pick the new logo. Shown in a new order on each visit, so no logo gains from being first. */
+ let ballot=null,order=[],voting=false;
+ const lastDay=()=>new Date(ballot.endsAt).toLocaleDateString('en-US',{weekday:'long',month:'long',day:'numeric'});
+ const shareVote='<button type="button" class="whatsapp wide-action" data-ask>Ask family on WhatsApp</button>';
+ function ballotCards(){return order.map(l=>{const mine=l.id===ballot.choice;return '<li><button type="button" class="lv-card" data-logo="'+esc(l.id)+'" aria-pressed="'+mine+'"><img src="/logos/'+esc(l.id)+'-full.svg" alt="" width="300" height="300"><strong>'+esc(l.name)+'</strong><span>'+esc(l.line)+'</span><em>'+(mine?'Your favorite':'Pick this one')+'</em></button></li>';}).join('');}
+ function paintVote(){document.getElementById('lv-list').innerHTML=ballotCards();const mine=ballot.logos.find(l=>l.id===ballot.choice);document.getElementById('lv-thanks').innerHTML=mine?'<p><strong>Thank you! You picked '+esc(mine.name)+'.</strong> You can change your mind until voting ends.</p>'+shareVote:'';}
+ async function logoVote(){
+  ballot=await api('/logo-vote');if(!ballot.available){location.replace('/');return;}
+  const mine=ballot.logos.find(l=>l.id===ballot.choice);
+  if(ballot.closed){show(back('/','Home')+'<h1>Voting has ended</h1><p>Thank you to everyone who picked a favorite. The new logo will be here soon.</p>'+(mine?'<div class="lv-mine"><img src="/logos/'+esc(mine.id)+'-full.svg" alt="" width="300" height="300"><p>You picked '+esc(mine.name)+'.</p></div>':''));return;}
+  order=ballot.logos.map(l=>[Math.random(),l]).sort((a,b)=>a[0]-b[0]).map(x=>x[1]);
+  show(back('/','Home')+(ballot.trial?'<p class="lv-trial">Only administrators can see this page for now. Trial votes are cleared when you open it to everyone.</p>':'')+'<h1>Pick our new logo</h1><p>Here are five drawings of Bal Hanuman. Tap the one you would love to see as our logo. Your vote helps us choose.</p><p class="muted">One vote each, children too. No sign-in.'+(ballot.endsAt?' Voting ends '+esc(lastDay())+'.':'')+'</p><ul id="lv-list" class="lv-list"></ul><div id="lv-thanks" class="stack lv-thanks" role="status"></div>');paintVote();
+  app.addEventListener('click',async e=>{
+   if(e.target.closest('[data-ask]')){window.SanatanShare.whatsapp({text:'Sanatan Games is choosing a new logo. I picked '+ballot.logos.find(l=>l.id===ballot.choice).name+'. Which one is your favorite?',url:location.origin+route});return;}
+   const b=e.target.closest('[data-logo]'),id=b?.dataset.logo;if(!b||voting||id===ballot.choice)return;voting=true;say('');
+   try{await api('/me');ballot=await api('/logo-vote',{id});paintVote();const card=app.querySelector('[data-logo="'+id+'"]');card.focus({preventScroll:true});window.SanatanBurst?.(card);window.SanatanSound?.play('correct');}
+   catch(x){say('Your vote was not saved: '+x.message);}finally{voting=false;}
+  });
+ }
+ const pages={'/play/today':startQuiz,'/play/kite-quiz':startQuiz,'/festivals':calendar,'/festivals/makar-sankranti':sankranti,'/festivals/makar-sankranti/kite':kitePage,'/signin':signIn,'/logo-vote':logoVote,'/stories':()=>window.SanatanCards.book(app)};
  if(route==='/festivals'||route==='/festivals/makar-sankranti')document.addEventListener('sg-place-change',()=>pages[route]().then(()=>{const h=app.querySelector('h1');h.tabIndex=-1;h.focus({preventScroll:true});}).catch(e=>say(e.message)));
  (async()=>{try{await pages[route]();}catch(e){show('<h1>This page did not load</h1><p>Check your connection, then try again.</p><p><a class="primary" href="'+esc(route)+'">Try again</a></p>');say(e.message);}})();
 })();
