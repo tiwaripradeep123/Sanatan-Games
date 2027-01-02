@@ -148,7 +148,7 @@
  function remove(p){
   show('<section class="family form"><h1>Delete '+esc(p.name)+'?</h1><p>This removes the nickname, points, lessons and story cards straight away. It cannot be undone.</p><p class="family-error" role="alert"></p><button type="button" class="family-button deep" data-yes>Delete '+esc(p.name)+'</button><button type="button" class="family-button" data-no>Keep '+esc(p.name)+'</button></section>');
   app.querySelector('[data-no]').addEventListener('click',()=>family());
-  app.querySelector('[data-yes]').addEventListener('click',async e=>{e.currentTarget.disabled=true;try{data=await api({action:'remove',id:p.id});for(const k of ['sg-sankalp','sg-today'])try{localStorage.removeItem(k+':'+p.id);}catch{}family(p.name+' is deleted.');}catch(x){app.querySelector('.family-error').textContent=x.message;app.querySelector('[data-yes]').disabled=false;}});
+  app.querySelector('[data-yes]').addEventListener('click',async e=>{e.currentTarget.disabled=true;try{data=await api({action:'remove',id:p.id});for(const k of ['sg-sankalp','sg-today','sg-play'])try{localStorage.removeItem(k+':'+p.id);}catch{}family(p.name+' is deleted.');}catch(x){app.querySelector('.family-error').textContent=x.message;app.querySelector('[data-yes]').disabled=false;}});
  }
  (async()=>{try{data=await api();
   const code=route==='/family'&&pending();if(code){const me=await fetch('/api/nav-profile').then(r=>r.json());window.SanatanFamily.signedIn=Boolean(me.signedIn);await join(code);return;}

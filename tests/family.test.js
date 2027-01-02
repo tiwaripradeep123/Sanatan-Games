@@ -17,7 +17,7 @@ const points=async(s,c)=>(await s.call('/api/journey',c)).data.xp;
 const OWNER='11111111-1111-4111-8111-111111111111';
 test('the switch starts at admins only, and nobody else sees or saves anything',async t=>{
  const s=await setup(t,{GOOGLE_ADMIN_OWNER_IDENTITY:OWNER+':1'},null);s.person('a','a');s.person('b','b');s.state.profiles.a.googleId=OWNER;
- assert.equal((await s.fam('a',s.child('Chiku'))).status,200);assert.deepEqual((await s.call('/api/nav-profile','a')).data.features,['new-home','children']);
+ assert.equal((await s.fam('a',s.child('Chiku'))).status,200);assert.deepEqual((await s.call('/api/nav-profile','a')).data.features,['new-home','children','one-play']);
  assert.deepEqual((await s.fam('b')).data,{enabled:false,ready:false});assert.equal((await s.fam('b',s.child('Mithu'))).status,403);const nav=(await s.call('/api/nav-profile','b')).data;assert.equal(nav.family,null);assert.deepEqual(nav.features,['new-home']);
  const code=(await s.fam('a',{action:'invite'})).data.code;assert.equal((await s.fam('b',{action:'accept',code,consent:true,version:NOTICE,pin:'1357'})).status,403);
  const kid=(await s.fam('a')).data.children[0].id;await s.fam('a',{action:'play',player:kid});s.state.features.children={mode:'off'};
