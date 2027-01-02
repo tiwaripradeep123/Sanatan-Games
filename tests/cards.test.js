@@ -17,7 +17,22 @@ test('a pick needs something finished, comes from what was played, and waits aft
  cards.offer('a');cards.pick('a',cards.view('a').offer[0].id);cards.offer('a',['Sita Maa']);assert.equal(cards.view('a').left,0);assert.throws(()=>cards.pick('a','sita'),{status:409});
  t+=DAY;assert.equal(cards.pick('a','sita').count,3);
  const v=cards.view('a');assert.equal(v.cards.filter(c=>c.story).length,3);
- for(const c of CARDS)store.state.storyCards.a[c.id]=T0;cards.offer('a');assert.equal(cards.view('a').offer,null);
+ for(const c of CARDS)store.state.storyCards.a[c.id]??=T0;cards.offer('a');assert.ok(cards.view('a').offer.every(c=>!store.state.storyStars.a[c.id]));
+ for(const c of CARDS)store.state.storyStars.a[c.id]=T0;assert.equal(cards.view('a').offer,null);
+});
+test('the book opens stories in order without a game, and a pick can jump ahead for a star',()=>{
+ const store=fake('a'),cards=createCards(store,{now:()=>T0});
+ assert.equal(cards.view('a').next.id,'krishna');assert.equal(cards.view('a').next.story,undefined);
+ for(const bad of ['ganesh','sankranti-til','nope'])assert.throws(()=>cards.read('a',bad),{status:409});
+ assert.ok(cards.read('a','krishna').card.story);assert.equal(cards.read('a','krishna').count,1);assert.equal(cards.view('a').next.id,'ganesh');
+ cards.offer('a',['hanuman']);cards.pick('a','hanuman');cards.read('a','ganesh');const v=cards.view('a');assert.equal(v.next.id,'shiv');assert.equal(v.left,1);
+ assert.deepEqual(v.cards.filter(c=>c.star).map(c=>c.id),['hanuman']);
+ for(let n;(n=cards.view('a').next);)cards.read('a',n.id);assert.equal(cards.count('a'),24);assert.equal(cards.view('a').left,1);
+ cards.offer('a',['krishna']);assert.ok(cards.pick('a','krishna').cards.find(c=>c.id==='krishna').star);
+});
+test('stories kept before the change stay, out of order, and get their star',()=>{
+ const store=fake('a');store.state.storyCards={a:{hanuman:5,'sankranti-til':6}};const v=createCards(store,{now:()=>T0}).view('a');
+ assert.equal(v.count,2);assert.equal(v.next.id,'krishna');assert.deepEqual(store.state.storyStars,{a:{hanuman:5}});
 });
 test('Today’s five is scored on the server and saved once a day',()=>{
  const store=fake('a'),met=[],d=createDaily(store,{now:()=>T0,onFinish:(id,names)=>met.push(names)}),qs=daily('2027-01-02').questions,picks=qs.map(q=>q.answer);picks[0]=(picks[0]+1)%qs[0].options.length;
@@ -41,12 +56,12 @@ test('finishing Moksha Patam offers the virtues on that board',()=>{
  assert.ok(r.players[0].rank);assert.deepEqual(cards.view('a').offer.map(c=>c.id),['seva','satya','daya','dhairya']);
 });
 test('guest stories and scores join an account once, and go when it is deleted',()=>{
- const store=fake('g','a');Object.assign(store.state,{rooms:{},googleAccounts:{},storyCards:{g:{ram:5,sita:6},a:{ram:1}},cardOffers:{g:['agni']},
+ const store=fake('g','a');Object.assign(store.state,{rooms:{},googleAccounts:{},storyCards:{g:{ram:5,sita:6},a:{ram:1}},cardOffers:{g:['agni']},storyStars:{g:{sita:6}},
   dailyResults:{'2027-01-01:g':{profileId:'g',day:'2027-01-01',points:15},'2027-01-01:a':{profileId:'a',day:'2027-01-01',points:15},'2027-01-02:g':{profileId:'g',day:'2027-01-02',points:15}},
   bhagwanResults:{'r1:g':{profileId:'g',date:'2027-01-01T12:00:00Z',points:25},'r2:a':{profileId:'a',date:'2027-01-01T13:00:00Z',points:25}}});
  store.state.profiles.a.googleId='u';createGuestMerge(store).merge('g','a');const s=store.state;
- assert.deepEqual(s.storyCards,{a:{ram:1,sita:6}});assert.deepEqual(s.cardOffers,{a:['agni']});assert.deepEqual(Object.keys(s.dailyResults).sort(),['2027-01-01:a','2027-01-02:a']);assert.equal(s.bhagwanResults['r1:a'].points,10);
- createAccounts(store).remove('a');for(const k of ['storyCards','cardOffers','dailyResults','bhagwanResults'])assert.deepEqual(s[k],{},k);
+ assert.deepEqual(s.storyCards,{a:{ram:1,sita:6}});assert.deepEqual(s.cardOffers,{a:['agni']});assert.deepEqual(s.storyStars,{a:{sita:6}});assert.deepEqual(Object.keys(s.dailyResults).sort(),['2027-01-01:a','2027-01-02:a']);assert.equal(s.bhagwanResults['r1:a'].points,10);
+ createAccounts(store).remove('a');for(const k of ['storyCards','storyStars','cardOffers','dailyResults','bhagwanResults'])assert.deepEqual(s[k],{},k);
 });
 test('each Sankranti step gives its own card once, outside the two a day',()=>{
  const store=fake('a'),cards=createCards(store,{now:()=>T0}),qs=require('../lib/daily').kite('2027-01-14').questions,go=b=>cards.celebrate('a','makar-sankranti',b,qs);
