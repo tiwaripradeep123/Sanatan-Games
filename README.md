@@ -215,6 +215,12 @@ On `/family` a grown-up can send one invite at a time. The link is `/family#invi
 
 There are two boards: Moksha Patam (54 squares) and Lotus Pond (28 pads, for kids). `lib/moksha.js` holds the links and rules; `public/moksha-boards.js` holds the drawing, with a searched path for every snake and ladder so that none crosses a number, a name or another path. Change both together: `tests/moksha.test.js` checks that they agree and measures the gaps. The 36, 64 and 100 square boards are retired. A room that began on one keeps its links and can be finished, and its rematch uses the 54-square board.
 
+## One screen Play page
+
+`/play` can show one page with the game, the players, the options and the start button together (`public/play.js`, `public/play.css`). It is behind the `one-play` switch and starts as admins only; `tests/play-browser.cjs` covers it in a real browser. While it is on, the game setup pages and the Home posters lead to `/play?game=moksha|guess|tambola`. Links with a room or a code still open the game itself.
+
+The page creates games through the same addresses as before and adds no server data. The last setup of each game is kept in the browser under `sg-play`, and each child has a separate one (`sg-play:<child id>`). Children are saved in it by id, never by name. A child sees no hosting choices. If two games on one phone are unfinished, the page asks which one to end before starting a third.
+
 ## Features being tried
 
 The owner has a "Features being tried" panel at `/admin`. Each feature is off, admins only or everyone, and a change takes effect at once. `lib/features.js` lists them, each with a `start` that applies until the owner saves a choice; the choice is saved in `state.json` under `features`. Admins are the accounts that manage the site (owner, server-configured and enrolled), so it works whenever they are signed in, not only during a 12-hour organizer session. On the server ask `featureOn(req, key)`, also while rendering a page; in the browser read `features` from `/api/nav-profile`, which lists what this visitor may see.
