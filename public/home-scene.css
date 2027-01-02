@@ -55,3 +55,5 @@ html.high-contrast .sky-home .hs{margin-top:0}html.high-contrast .sky-home .hs-w
 html.high-contrast .hs-pin,html.high-contrast .hs-cta{background:#fff;color:#111;border:3px solid #111}html.high-contrast .hs-words{background:#fff;color:#111;max-width:none;padding-bottom:10px}html.high-contrast .sky-home{--sky-ink:#111;background:#fff!important}
 .hs-pin,.hs-cta{scroll-margin:0}.hs-sky .festival-copy strong{color:var(--c-ink)}.hs-sky .festival-copy small{color:#5c3a33}
 @media(max-width:750px){html:is([data-text-size=large],[data-text-size=extra],.high-contrast) .hs{--h:clamp(650px,calc(100svh - 64px),830px)}html[data-text-size=extra] .sky-home .code-link{font-size:.9rem;padding-inline:.7rem}}
+
+.hs-vote{display:block;margin-top:18px;padding:16px 18px;border-radius:26px;background:#fef6e3;color:#471623;text-decoration:none;text-align:center}.hs-vote[hidden]{display:none}.hs-vote strong{display:block;font:800 1.5rem/1.15 var(--hs-font)}.hs-vote small{display:block;margin-top:4px;font-size:1rem;line-height:1.35}.hs-vote-faces{display:flex;justify-content:center;gap:4px;margin-bottom:8px}.hs-vote-faces img{width:min(18%,72px);height:auto}
