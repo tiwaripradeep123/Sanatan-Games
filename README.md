@@ -224,3 +224,11 @@ The page creates games through the same addresses as before and adds no server d
 ## Features being tried
 
 The owner has a "Features being tried" panel at `/admin`. Each feature is off, admins only or everyone, and a change takes effect at once. `lib/features.js` lists them, each with a `start` that applies until the owner saves a choice; the choice is saved in `state.json` under `features`. Admins are the accounts that manage the site (owner, server-configured and enrolled), so it works whenever they are signed in, not only during a 12-hour organizer session. On the server ask `featureOn(req, key)`, also while rendering a page; in the browser read `features` from `/api/nav-profile`, which lists what this visitor may see.
+
+## Ideas board
+
+`/admin/ideas` is a private board where Claude suggests features and the owner answers each one: build it, explore more, ask a question, maybe later, or abandon. Every verified Google admin can read it; only the owner can decide, add an idea or change how often new ones arrive. The organizer access code does not open it. Nothing on the board changes the site by itself: an approved idea is built behind a switch for admins first (see "Features being tried"), and opening it to everyone is a separate yes.
+
+- **Ideas are never in this repository**, because it is public. They live in the Supabase project in the `admin_ideas` schema, which its API does not expose (`supabase/migrations/002_admin_ideas.sql`). `lib/ideas.js` reaches them through two database functions, using the existing `SUPABASE_AUTH_URL` and `SUPABASE_PUBLISHABLE_KEY`.
+- **Connecting.** The site makes its own random key (`ideasKey` in `state.json`) and shows only its SHA-256 fingerprint at `/api/ideas-fingerprint`. Save that fingerprint in `admin_ideas.access` once. If `state.json` is ever replaced and the key changes, delete the old row and add the new fingerprint.
+- **The rhythm.** Claude's scheduled check runs once a day. It always answers ideas marked `waiting`, and adds new ones only when `admin_ideas.round_due()` is true, which follows the setting on the board. It records `last_check_at` each time, and `last_round_at` (clearing `asked_at`) after a round.

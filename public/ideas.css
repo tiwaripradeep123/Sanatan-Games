@@ -1,0 +1,12 @@
+/* The admin ideas board */
+#ideas-main{max-width:760px}#ideas-app h1{margin:.25rem 0}#ideas-status{position:sticky;bottom:calc(76px + env(safe-area-inset-bottom));margin:1rem 0 0;padding:.7rem 1rem;border-radius:16px;background:var(--ink);color:var(--paper);font-weight:700}#ideas-status:empty{display:none}
+.idea-views{display:flex;flex-wrap:wrap;gap:8px;margin:1rem 0}.idea-views button{min-height:44px;padding:.4rem .9rem}
+.idea-group{margin-top:1.5rem}.idea-group h2,.idea-group>p{margin:0}
+#ideas-app .card{padding:0;margin-top:12px;overflow:hidden}#ideas-app>.card.stack{padding:20px}
+.idea summary,#ideas-app .card summary{display:flex;gap:12px;align-items:flex-start;padding:16px;cursor:pointer;list-style:none;min-height:44px}#ideas-app summary::-webkit-details-marker{display:none}#ideas-app .card summary::after{content:'+';margin-left:auto;font-size:1.5rem;line-height:1;font-weight:700;color:var(--saffron)}#ideas-app .card details[open]>summary::after{content:'−'}
+.idea-rank{flex:none;min-width:32px;height:32px;border-radius:16px;background:var(--tint);color:var(--ink);font-weight:700;display:flex;align-items:center;justify-content:center}
+.idea-head{min-width:0;flex:1}.idea-head strong{display:block;font-size:1.15rem;line-height:1.3;overflow-wrap:anywhere}.idea-tags{display:block;color:var(--muted);font-size:.95rem}
+.idea-body{padding:0 16px 18px;overflow-wrap:anywhere}.idea-body h3{margin:1rem 0 .2rem;font-size:1.05rem}.idea-body p{margin:0 0 .4rem}.idea-body ul{margin:0;padding-left:1.2rem}.idea-body li a{display:inline-block;padding:4px 0}
+.idea-body .idea-notes{list-style:none;padding:0;display:grid;gap:8px}.idea-notes li{padding:10px 14px;border-radius:14px;border:1px solid var(--line)}.idea-notes .from-claude{background:var(--tint);color:var(--ink)}.idea-notes p{margin:.2rem 0 0}
+.idea-body>.label{display:block;margin-top:1rem}.idea-body textarea{width:100%;box-sizing:border-box;font:inherit}.idea-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:.6rem}.idea-actions button{min-height:44px;padding:.5rem 1rem}#rhythm [data-ask]{margin-top:12px}
+#ideas-app textarea{border:2px solid var(--line);border-radius:14px;padding:10px 12px;background:var(--surface);color:var(--ink);font-weight:400}
