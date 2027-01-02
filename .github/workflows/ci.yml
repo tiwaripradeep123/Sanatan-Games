@@ -44,6 +44,8 @@ jobs:
         run: node tests/browser-accessibility.cjs
       - name: Family and child profiles in the browser
         run: node tests/family-browser.cjs
+      - name: One screen Play page in the browser
+        run: node tests/play-browser.cjs
       - name: Moksha gameplay and cross-engine dice visual regressions
         run: node tests/moksha-browser.cjs
       - name: Preserve dice and achievement screenshots
